@@ -1,5 +1,5 @@
 -- =====================================================================
--- Héroes de la Rutina — base de datos en Supabase
+-- Rutikid — base de datos en Supabase
 -- Cómo usarlo: Supabase → tu proyecto → SQL Editor → New query → pega todo esto → Run.
 --
 -- Cada familia guarda su juego (misiones, niveles, avatares, semanas) en una fila.

@@ -1,5 +1,5 @@
 /* =====================================================================
-   HÉROES DE LA RUTINA v4 — juego de hábitos para niños
+   RUTIKID v4 — juego de hábitos para niños
    · Avatar por bloques creado desde cero (piezas que se desbloquean por nivel)
    · 7 niveles. Cada misión la aprueba papá o mamá antes de sumar puntos
    · Cada misión tiene tiempo (lo ponen los papás) y cronómetro: si se acaba,
@@ -273,7 +273,7 @@ function updSync(){ document.querySelectorAll('.sync').forEach(el => el.textCont
 
 /* ================= PANTALLAS ================= */
 function profilesHTML(){
-  return `<h1>🦸 Héroes de la Rutina</h1><p class="sub">${niceDate(todayStr(), {weekday:'long', day:'numeric', month:'long'})} · ¿Quién va a jugar hoy?</p>
+  return `<h1>🦸 Rutikid</h1><p class="sub">${niceDate(todayStr(), {weekday:'long', day:'numeric', month:'long'})} · ¿Quién va a jugar hoy?</p>
   <div class="pgrid">
     ${profiles().map(p => `<button class="pcard" data-a="pick-profile" data-id="${p.id}">
       ${avatarSVG(p.av, 110)}<b>${esc(p.name)}</b><small>${theme(p).icon} Nivel ${level(p)} · ⭐ ${cyclePoints(p)}</small></button>`).join('')}

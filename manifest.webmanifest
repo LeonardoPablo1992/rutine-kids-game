@@ -1,6 +1,6 @@
 {
-  "name": "Héroes de la Rutina",
-  "short_name": "Héroes",
+  "name": "Rutikid",
+  "short_name": "Rutikid",
   "description": "Misiones diarias con cronómetro, monstruos, niveles y premios semanales.",
   "lang": "es-MX",
   "start_url": "./",
