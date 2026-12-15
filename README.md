@@ -6,7 +6,8 @@ Juego para que los niños cumplan sus rutinas diarias (bañarse, comer, lavarse 
 
 ## Qué incluye
 - **Avatar por bloques** creado desde cero (piel, cara, pelo, ropa, accesorios). Piezas nuevas se desbloquean al subir de nivel.
-- **4 mundos:** Jurásico, Carreras, Monstruos y Zombies.
+- **7 mundos:** Jurásico, Carreras, Monstruos, Zombies, Princesas, Unicornios y Sirenas.
+- **Estilos listos** de avatar (Princesa, Unicornio, Sirena, Deportista, Exploradora, Dino, Piloto, Héroe) con coletas, trenzas, chongo, moño, tiara, falda, vestido, bolsita y varita mágica.
 - **Cronómetro por misión:** los papás definen los minutos. Si el tiempo se acaba, el monstruo crece, gana y quita la mitad de los puntos de la misión. Si el niño termina a tiempo, pelea contra el monstruo.
 - **100 puntos por día**, repartidos según la importancia (★ a ★★★) de cada misión.
 - **Aprobación de papá o mamá:** los puntos solo cuentan cuando un adulto aprueba la misión (PIN, al inicio `1234`).

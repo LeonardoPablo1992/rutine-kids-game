@@ -20,23 +20,44 @@ const THEMES = {
              pri:'#F76707', dark:'#C2410C', grad:'linear-gradient(135deg,#FF922B,#1C7ED6)', bg:'#FFF4E6', scene:'linear-gradient(180deg,#A5D8FF,#FFE8CC)'},
   monstruos:{name:'Monstruos', icon:'👾', villain:'👹', vn:'Monstruo', minions:['👾','👻','👺','🐙'], deco:'🌙',
              pri:'#7048E8', dark:'#5235C4', grad:'linear-gradient(135deg,#7B5CFF,#B44BFF)', bg:'#F5F0FF', scene:'linear-gradient(180deg,#D0BFFF,#FFF0F6)'},
+  princesas:{name:'Princesas', icon:'👑', villain:'🧙‍♀️', vn:'Bruja', art:'la', minions:['🦇','🐸','🍄','🧪'], deco:'🏰',
+             pri:'#D6336C', dark:'#A61E4D', grad:'linear-gradient(135deg,#F783AC,#9C36B5)', bg:'#FFF0F6', scene:'linear-gradient(180deg,#FCC2D7,#E5DBFF)'},
+  unicornios:{name:'Unicornios', icon:'🦄', villain:'⛈️', vn:'Nube Gruñona', art:'la', minions:['🌧️','⚡','☁️','🌪️'], deco:'🌈',
+             pri:'#AE3EC9', dark:'#862E9C', grad:'linear-gradient(135deg,#74C0FC,#F783AC,#FFD43B)', bg:'#F8F0FC', scene:'linear-gradient(180deg,#D0EBFF,#FFDEEB,#FFF3BF)'},
+  sirenas:  {name:'Sirenas', icon:'🧜‍♀️', villain:'🦈', vn:'Tiburón', minions:['🦀','🐡','🪼','🦑'], deco:'🐚',
+             pri:'#1098AD', dark:'#0B7285', grad:'linear-gradient(135deg,#3BC9DB,#7950F2)', bg:'#E3FAFC', scene:'linear-gradient(180deg,#99E9F2,#D0BFFF)'},
   zombies:  {name:'Zombies', icon:'🧟', villain:'🧟', vn:'Zombie', minions:['🧟','🧠','💀','🦴'], deco:'🪦',
              pri:'#5C940D', dark:'#3F6B07', grad:'linear-gradient(135deg,#82C91E,#495057)', bg:'#F4FCE3', scene:'linear-gradient(180deg,#C0EB75,#DEE2E6)'}
 };
+/* "El T-Rex" / "La Bruja": artículo correcto para cada villano */
+const vEl = th => (th.art === 'la' ? 'La ' : 'El ') + th.vn;
+const vel = th => (th.art === 'la' ? 'la ' : 'el ') + th.vn;
+const vAl = th => (th.art === 'la' ? 'a la ' : 'al ') + th.vn;
 const LEVELS = [
   {n:'Novato', xp:0}, {n:'Aprendiz', xp:150}, {n:'Explorador', xp:400}, {n:'Valiente', xp:800},
   {n:'Campeón', xp:1300}, {n:'Súper héroe', xp:2000}, {n:'Leyenda', xp:3000}
 ];
 const SKIN  = ['#FFDBAC','#F1C27D','#E0AC69','#C68642','#8D5524','#5C3A1E','#FFE066','#A5D8FF'];
-const COLORS= ['#E03131','#F76707','#FAB005','#40C057','#1C7ED6','#7048E8','#E64980','#212529','#F8F9FA','#868E96'];
-const HAIRC = ['#2B1B0E','#6B3E1F','#C68642','#F2C94C','#E03131','#7048E8','#1C7ED6','#F8F9FA'];
+const COLORS= ['#E03131','#F76707','#FAB005','#40C057','#1C7ED6','#7048E8','#E64980','#212529','#F8F9FA','#868E96','#FF8FAB','#FFC9DE','#CC5DE8','#E5DBFF','#20C997','#FFD8A8'];
+const HAIRC = ['#2B1B0E','#6B3E1F','#C68642','#F2C94C','#E03131','#7048E8','#1C7ED6','#F8F9FA','#FF8FAB','#CC5DE8','#20C997'];
 const PARTS = {
-  face: [{id:'feliz',n:'Feliz',l:1},{id:'guino',n:'Guiño',l:1},{id:'valiente',n:'Valiente',l:2},{id:'lentes',n:'Lentes',l:3},{id:'robot',n:'Visor robot',l:5}],
-  hair: [{id:'none',n:'Sin pelo',l:1},{id:'corto',n:'Corto',l:1},{id:'largo',n:'Largo',l:1},{id:'gorra',n:'Gorra',l:1},{id:'cresta',n:'Cresta',l:2},{id:'casco',n:'Casco',l:4},{id:'cuernos',n:'Cuernos',l:5},{id:'corona',n:'Corona',l:7}],
-  print:[{id:'',n:'Lisa',l:1},{id:'⭐',n:'Estrella',l:1},{id:'🦖',n:'Dino',l:1},{id:'⚡',n:'Rayo',l:2},{id:'🔥',n:'Fuego',l:4},{id:'💎',n:'Diamante',l:6},{id:'👑',n:'Corona',l:7}],
-  extra:[{id:'none',n:'Nada',l:1},{id:'mochila',n:'Mochila',l:2},{id:'capa',n:'Capa',l:3},{id:'alas',n:'Alas',l:6}]
+  face: [{id:'feliz',n:'Feliz',l:1},{id:'guino',n:'Guiño',l:1},{id:'pestanas',n:'Pestañas',l:1},{id:'chapitas',n:'Chapitas',l:1},{id:'valiente',n:'Valiente',l:2},{id:'lentes',n:'Lentes',l:3},{id:'robot',n:'Visor robot',l:5}],
+  hair: [{id:'none',n:'Sin pelo',l:1},{id:'corto',n:'Corto',l:1},{id:'largo',n:'Largo',l:1},{id:'gorra',n:'Gorra',l:1},{id:'coletas',n:'Coletas',l:1},{id:'cola',n:'Cola de caballo',l:1},{id:'chongo',n:'Chongo',l:1},{id:'mono',n:'Largo con moño',l:1},{id:'trenzas',n:'Trenzas',l:1},{id:'tiara',n:'Tiara',l:3},{id:'cresta',n:'Cresta',l:2},{id:'casco',n:'Casco',l:4},{id:'cuernos',n:'Cuernos',l:5},{id:'corona',n:'Corona',l:7}],
+  print:[{id:'',n:'Lisa',l:1},{id:'⭐',n:'Estrella',l:1},{id:'🦖',n:'Dino',l:1},{id:'❤️',n:'Corazón',l:1},{id:'🌸',n:'Flor',l:1},{id:'🦋',n:'Mariposa',l:1},{id:'🌈',n:'Arcoíris',l:1},{id:'⚡',n:'Rayo',l:2},{id:'🔥',n:'Fuego',l:4},{id:'💎',n:'Diamante',l:6},{id:'👑',n:'Corona',l:7}],
+  bottom:[{id:'pantalon',n:'Pantalón',l:1},{id:'falda',n:'Falda',l:1},{id:'vestido',n:'Vestido',l:1},{id:'short',n:'Short',l:1}],
+  extra:[{id:'none',n:'Nada',l:1},{id:'bolsa',n:'Bolsita',l:1},{id:'mochila',n:'Mochila',l:2},{id:'varita',n:'Varita mágica',l:4},{id:'capa',n:'Capa',l:3},{id:'alas',n:'Alas de hada',l:6}]
 };
 const LOGO = (big) => `<div class="logo ${big ? 'big' : ''}" aria-label="Runki">${'RUNKI'.split('').map((c,i) => `<span style="--i:${i}">${c}</span>`).join('')}</div>`;
+const PRESETS = [
+  {n:'Princesa', a:{skin:'#F1C27D', face:'pestanas', hair:'mono', hairC:'#6B3E1F', shirt:'#FF8FAB', print:'❤️', pants:'#FF8FAB', bottom:'vestido', shoes:'#CC5DE8', extra:'none', extraC:'#FAB005'}},
+  {n:'Unicornio', a:{skin:'#FFDBAC', face:'chapitas', hair:'coletas', hairC:'#CC5DE8', shirt:'#E5DBFF', print:'🌈', pants:'#FFC9DE', bottom:'falda', shoes:'#F8F9FA', extra:'bolsa', extraC:'#FF8FAB'}},
+  {n:'Sirena', a:{skin:'#E0AC69', face:'pestanas', hair:'trenzas', hairC:'#20C997', shirt:'#20C997', print:'🦋', pants:'#7048E8', bottom:'vestido', shoes:'#20C997', extra:'none', extraC:'#20C997'}},
+  {n:'Deportista', a:{skin:'#C68642', face:'guino', hair:'cola', hairC:'#2B1B0E', shirt:'#E64980', print:'⭐', pants:'#212529', bottom:'short', shoes:'#F8F9FA', extra:'none', extraC:'#E03131'}},
+  {n:'Exploradora', a:{skin:'#8D5524', face:'feliz', hair:'chongo', hairC:'#2B1B0E', shirt:'#40C057', print:'🌸', pants:'#FFD8A8', bottom:'pantalon', shoes:'#6B3E1F', extra:'bolsa', extraC:'#F76707'}},
+  {n:'Dino', a:{skin:'#F1C27D', face:'feliz', hair:'corto', hairC:'#6B3E1F', shirt:'#40C057', print:'🦖', pants:'#1C7ED6', bottom:'pantalon', shoes:'#F8F9FA', extra:'none', extraC:'#E03131'}},
+  {n:'Piloto', a:{skin:'#E0AC69', face:'guino', hair:'gorra', hairC:'#E03131', shirt:'#1C7ED6', print:'⭐', pants:'#212529', bottom:'pantalon', shoes:'#FAB005', extra:'none', extraC:'#E03131'}},
+  {n:'Héroe', a:{skin:'#FFDBAC', face:'feliz', hair:'corto', hairC:'#F2C94C', shirt:'#E03131', print:'⭐', pants:'#1C7ED6', bottom:'pantalon', shoes:'#E03131', extra:'none', extraC:'#1C7ED6'}}
+];
 const PRAISE = ['¡Bien hecho!','¡Eres un héroe!','¡Súper!','¡Increíble!','¡Lo lograste!','¡Así se hace!'];
 
 /* ---------- utilidades ---------- */
@@ -139,29 +160,46 @@ function resetCycle(){
 }
 
 /* ---------- avatar por bloques (SVG) ---------- */
-const defaultAvatar = () => ({skin:SKIN[1], face:'feliz', hair:'corto', hairC:HAIRC[1], shirt:COLORS[4], print:'⭐', pants:COLORS[7], shoes:COLORS[8], extra:'none', extraC:COLORS[0]});
+const defaultAvatar = () => ({skin:SKIN[1], face:'feliz', hair:'corto', hairC:HAIRC[1], shirt:COLORS[4], print:'⭐', pants:COLORS[7], bottom:'pantalon', shoes:COLORS[8], extra:'none', extraC:COLORS[0]});
 function randomAvatar(lv){
   const ok = k => PARTS[k].filter(o => o.l <= lv).map(o => o.id);
   return {skin:pick(SKIN), face:pick(ok('face')), hair:pick(ok('hair')), hairC:pick(HAIRC), shirt:pick(COLORS), print:pick(ok('print')),
-          pants:pick(COLORS), shoes:pick(COLORS), extra:pick(ok('extra')), extraC:pick(COLORS)};
+          pants:pick(COLORS), bottom:pick(ok('bottom')), shoes:pick(COLORS), extra:pick(ok('extra')), extraC:pick(COLORS)};
 }
 function avatarSVG(a, h = 120){
   a = a || defaultAvatar();
   const s = a.skin, dk = 'rgba(0,0,0,.2)', sw = 'stroke="'+dk+'" stroke-width="1.5"', ec = a.extraC, hc = a.hairC;
   let back = '', front = '', face = '', hairF = '';
+  const bt = a.bottom || 'pantalon', legC = bt === 'pantalon' ? a.pants : s;
+  let legs = `<rect x="30" y="88" width="19" height="32" fill="${legC}" ${sw}/><rect x="51" y="88" width="19" height="32" fill="${legC}" ${sw}/>`;
+  if (bt === 'short') legs += `<rect x="30" y="88" width="19" height="14" fill="${a.pants}" ${sw}/><rect x="51" y="88" width="19" height="14" fill="${a.pants}" ${sw}/>`;
+  const skirt = bt === 'falda' ? `<path d="M28 84 L72 84 L80 106 L20 106 Z" fill="${a.pants}" ${sw}/>`
+              : bt === 'vestido' ? `<path d="M28 80 L72 80 L82 108 L18 108 Z" fill="${a.shirt}" ${sw}/><path d="M18 108 L82 108" stroke="#fff" stroke-width="2" opacity=".6"/>` : '';
   if (a.extra === 'capa') back += `<path d="M29 50 L71 50 L80 124 L20 124 Z" fill="${ec}" ${sw}/>`;
   if (a.extra === 'alas') back += `<path d="M30 58 Q0 36 4 88 Q17 74 30 80 Z" fill="#fff" ${sw}/><path d="M70 58 Q100 36 96 88 Q83 74 70 80 Z" fill="#fff" ${sw}/>`;
   if (a.extra === 'mochila') front += `<rect x="33" y="50" width="6" height="40" fill="${ec}"/><rect x="61" y="50" width="6" height="40" fill="${ec}"/>`;
-  if (a.hair === 'largo') back += `<rect x="27" y="14" width="46" height="46" rx="9" fill="${hc}" ${sw}/>`;
+  if (['largo','mono','tiara'].includes(a.hair)) back += `<rect x="27" y="14" width="46" height="46" rx="9" fill="${hc}" ${sw}/>`;
+  if (a.hair === 'trenzas') back += `<rect x="25" y="20" width="9" height="56" rx="4.5" fill="${hc}" ${sw}/><rect x="66" y="20" width="9" height="56" rx="4.5" fill="${hc}" ${sw}/><circle cx="29.5" cy="78" r="4" fill="#FF8FAB"/><circle cx="70.5" cy="78" r="4" fill="#FF8FAB"/>`;
+  if (a.hair === 'cola') back += `<path d="M66 18 Q86 22 80 52 Q74 38 66 30 Z" fill="${hc}" ${sw}/>`;
+  if (a.extra === 'bolsa') front += `<path d="M30 52 L66 84" stroke="${ec}" stroke-width="3"/><rect x="60" y="80" width="16" height="13" rx="4" fill="${ec}" ${sw}/>`;
+  if (a.extra === 'varita') front += `<path d="M84 84 L96 58" stroke="#ADB5BD" stroke-width="3" stroke-linecap="round"/><text x="96" y="60" font-size="14" text-anchor="middle">⭐</text>`;
   switch (a.face){
     case 'guino': face = `<circle cx="42" cy="30" r="3.2" fill="#222"/><path d="M55 30 L62 30" stroke="#222" stroke-width="2.6" stroke-linecap="round"/><path d="M42 38 Q50 46 58 38" stroke="#222" stroke-width="2.6" fill="none" stroke-linecap="round"/>`; break;
     case 'valiente': face = `<path d="M37 23 L46 27 M63 23 L54 27" stroke="#222" stroke-width="2.6" stroke-linecap="round"/><circle cx="42" cy="31" r="3" fill="#222"/><circle cx="58" cy="31" r="3" fill="#222"/><path d="M43 41 Q51 44 58 39" stroke="#222" stroke-width="2.6" fill="none" stroke-linecap="round"/>`; break;
     case 'lentes': face = `<rect x="35" y="25" width="13" height="9" rx="3" fill="#222"/><rect x="52" y="25" width="13" height="9" rx="3" fill="#222"/><path d="M48 28 L52 28" stroke="#222" stroke-width="2"/><path d="M42 39 Q50 46 58 39" stroke="#222" stroke-width="2.6" fill="none" stroke-linecap="round"/>`; break;
     case 'robot': face = `<rect x="34" y="23" width="32" height="11" rx="5" fill="#22D3EE" stroke="#0B7285" stroke-width="1.5"/><rect x="41" y="39" width="18" height="5" rx="1.5" fill="#495057"/><path d="M45 39 V44 M50 39 V44 M55 39 V44" stroke="#ADB5BD" stroke-width="1"/>`; break;
+    case 'pestanas': face = `<circle cx="42" cy="31" r="3.4" fill="#222"/><circle cx="58" cy="31" r="3.4" fill="#222"/><path d="M37 26 L39 28.5 M40 25 L41 27.5 M63 26 L61 28.5 M60 25 L59 27.5" stroke="#222" stroke-width="1.6" stroke-linecap="round"/><circle cx="37" cy="38" r="3" fill="#FF8FAB" opacity=".7"/><circle cx="63" cy="38" r="3" fill="#FF8FAB" opacity=".7"/><path d="M44 39 Q50 45 56 39" stroke="#C2255C" stroke-width="2.6" fill="none" stroke-linecap="round"/>`; break;
+    case 'chapitas': face = `<path d="M38 31 Q42 27 46 31 M54 31 Q58 27 62 31" stroke="#222" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="37" cy="37" r="3.5" fill="#FF8FAB" opacity=".75"/><circle cx="63" cy="37" r="3.5" fill="#FF8FAB" opacity=".75"/><path d="M42 39 Q50 47 58 39" stroke="#222" stroke-width="2.6" fill="#fff" stroke-linecap="round"/>`; break;
     default: face = `<circle cx="42" cy="30" r="3.2" fill="#222"/><circle cx="58" cy="30" r="3.2" fill="#222"/><path d="M42 38 Q50 46 58 38" stroke="#222" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
   }
   switch (a.hair){
     case 'corto': case 'largo': hairF = `<rect x="29" y="10" width="42" height="11" rx="6" fill="${hc}" ${sw}/><rect x="29" y="14" width="6" height="12" rx="2" fill="${hc}"/><rect x="65" y="14" width="6" height="12" rx="2" fill="${hc}"/>`; break;
+    case 'mono': hairF = `<rect x="29" y="10" width="42" height="11" rx="6" fill="${hc}" ${sw}/><rect x="29" y="14" width="6" height="12" rx="2" fill="${hc}"/><rect x="65" y="14" width="6" height="12" rx="2" fill="${hc}"/><path d="M56 10 L64 4 L64 16 Z M72 10 L64 4 L64 16 Z" fill="#FF5C93" stroke="#C2255C" stroke-width="1.2"/><circle cx="64" cy="10" r="2.6" fill="#C2255C"/>`; break;
+    case 'tiara': hairF = `<rect x="29" y="10" width="42" height="11" rx="6" fill="${hc}" ${sw}/><rect x="29" y="14" width="6" height="12" rx="2" fill="${hc}"/><rect x="65" y="14" width="6" height="12" rx="2" fill="${hc}"/><path d="M38 12 L41 4 L46 9 L50 1 L54 9 L59 4 L62 12 Z" fill="#FCC419" stroke="#E67700" stroke-width="1.2"/><circle cx="50" cy="7" r="2" fill="#F783AC"/>`; break;
+    case 'coletas': hairF = `<rect x="29" y="10" width="42" height="10" rx="6" fill="${hc}" ${sw}/><circle cx="25" cy="22" r="9" fill="${hc}" ${sw}/><circle cx="75" cy="22" r="9" fill="${hc}" ${sw}/><circle cx="31" cy="18" r="2.8" fill="#FF5C93"/><circle cx="69" cy="18" r="2.8" fill="#FF5C93"/>`; break;
+    case 'cola': hairF = `<rect x="29" y="10" width="42" height="11" rx="6" fill="${hc}" ${sw}/><rect x="65" y="14" width="6" height="10" rx="2" fill="${hc}"/><circle cx="68" cy="17" r="3" fill="#FF5C93"/>`; break;
+    case 'chongo': hairF = `<circle cx="50" cy="6" r="8" fill="${hc}" ${sw}/><rect x="29" y="10" width="42" height="10" rx="6" fill="${hc}" ${sw}/><rect x="44" y="10" width="12" height="3" rx="1.5" fill="#FF5C93"/>`; break;
+    case 'trenzas': hairF = `<rect x="29" y="10" width="42" height="11" rx="6" fill="${hc}" ${sw}/><rect x="29" y="14" width="6" height="12" rx="2" fill="${hc}"/><rect x="65" y="14" width="6" height="12" rx="2" fill="${hc}"/>`; break;
     case 'gorra': hairF = `<rect x="29" y="8" width="42" height="13" rx="7" fill="${hc}" ${sw}/><rect x="48" y="16" width="30" height="6" rx="3" fill="${hc}" ${sw}/>`; break;
     case 'cresta': hairF = `<rect x="44" y="1" width="12" height="17" rx="3" fill="${hc}" ${sw}/>`; break;
     case 'casco': hairF = `<path d="M28 30 Q28 4 50 4 Q72 4 72 30 Z" fill="${hc}" ${sw}/><rect x="47" y="4" width="6" height="26" fill="#fff" opacity=".55"/>`; break;
@@ -169,11 +207,11 @@ function avatarSVG(a, h = 120){
     case 'corona': hairF = `<path d="M32 17 L32 3 L41 10 L50 0 L59 10 L68 3 L68 17 Z" fill="#FAB005" stroke="#E67700" stroke-width="1.5"/>`; break;
   }
   return `<svg viewBox="0 0 100 130" height="${h}" width="${Math.round(h*100/130)}" aria-hidden="true">${back}
-    <rect x="30" y="88" width="19" height="32" fill="${a.pants}" ${sw}/><rect x="51" y="88" width="19" height="32" fill="${a.pants}" ${sw}/>
+    ${legs}
     <rect x="28" y="116" width="22" height="10" rx="3" fill="${a.shoes}" ${sw}/><rect x="50" y="116" width="22" height="10" rx="3" fill="${a.shoes}" ${sw}/>
     <rect x="13" y="50" width="15" height="37" rx="4" fill="${s}" ${sw}/><rect x="72" y="50" width="15" height="37" rx="4" fill="${s}" ${sw}/>
     <rect x="13" y="50" width="15" height="15" rx="4" fill="${a.shirt}" ${sw}/><rect x="72" y="50" width="15" height="15" rx="4" fill="${a.shirt}" ${sw}/>
-    <rect x="28" y="50" width="44" height="40" rx="4" fill="${a.shirt}" ${sw}/>${front}
+    <rect x="28" y="50" width="44" height="40" rx="4" fill="${a.shirt}" ${sw}/>${skirt}${front}
     ${a.print ? `<text x="50" y="77" font-size="18" text-anchor="middle">${a.print}</text>` : ''}
     <rect x="31" y="14" width="38" height="36" rx="10" fill="${s}" ${sw}/>${face}${hairF}</svg>`;
 }
@@ -377,7 +415,7 @@ function chestHTML(p){
 /* ---------- editor de avatar ---------- */
 function editorHTML(){
   const e = editor, a = e.a, lv = e.pid ? level(profiles().find(p => p.id === e.pid)) : 1;
-  const tabs = [['piel','🖐️ Piel'],['cara','🙂 Cara'],['pelo','💇 Pelo'],['camisa','👕 Camisa'],['piernas','👖 Piernas'],['extra','✨ Extra']];
+  const tabs = [['listos','⭐ Estilos'],['piel','🖐️ Piel'],['cara','🙂 Cara'],['pelo','💇 Pelo'],['camisa','👕 Camisa'],['piernas','👖 Piernas'],['extra','✨ Extra']];
   const sw = (key, list) => `<div class="sw">${list.map(c => `<button class="${a[key] === c ? 'on' : ''}" style="background:${c}" data-a="ed-set" data-id="${key}|${c}" aria-label="color"></button>`).join('')}</div>`;
   const parts = (field, prev) => `<div class="opts">${PARTS[field].map(o => `<button class="opt ${a[field] === o.id ? 'on' : ''} ${o.l > lv ? 'lock' : ''}" data-a="ed-set" data-id="${field}|${o.id}">
       ${prev ? avatarSVG({...a, [field]:o.id}, 58) : (o.id || '▫️')}<small>${o.l > lv ? 'Nivel ' + o.l : o.n}</small></button>`).join('')}</div>`;
@@ -387,7 +425,8 @@ function editorHTML(){
     case 'cara': body = `<div class="lbl">Cara</div>${parts('face', true)}`; break;
     case 'pelo': body = `<div class="lbl">Peinado o sombrero</div>${parts('hair', true)}<div class="lbl">Color</div>${sw('hairC', HAIRC)}`; break;
     case 'camisa': body = `<div class="lbl">Color de camisa</div>${sw('shirt', COLORS)}<div class="lbl">Dibujo</div>${parts('print', false)}`; break;
-    case 'piernas': body = `<div class="lbl">Pantalón</div>${sw('pants', COLORS)}<div class="lbl">Zapatos</div>${sw('shoes', COLORS)}`; break;
+    case 'piernas': body = `<div class="lbl">Pantalón, falda, vestido o short</div>${parts('bottom', true)}<div class="lbl">${(a.bottom||'pantalon') === 'vestido' ? 'El vestido usa el color de la camisa · Color de' : 'Color'} abajo</div>${sw('pants', COLORS)}<div class="lbl">Zapatos</div>${sw('shoes', COLORS)}`; break;
+    case 'listos': body = `<div class="lbl">Elige un estilo y luego personalízalo</div><div class="opts">${PRESETS.map((pr,i) => `<button class="opt" data-a="ed-preset" data-id="${i}">${avatarSVG(pr.a, 64)}<small>${pr.n}</small></button>`).join('')}</div>`; break;
     case 'extra': body = `<div class="lbl">Accesorio</div>${parts('extra', true)}<div class="lbl">Color del accesorio</div>${sw('extraC', COLORS)}`; break;
   }
   return `<div class="edtop"><button class="icon" data-a="ed-cancel" aria-label="Cancelar">✖️</button><h2>🧱 ${e.pid ? 'Tu avatar' : 'Crea tu héroe'}</h2><button class="icon" data-a="ed-rand" aria-label="Al azar">🎲</button></div>
@@ -414,7 +453,7 @@ function runHTML(p){
       <div>${avatarSVG(p.av, 130)}</div>
       <div class="boss" id="boss">${th.villain}</div>
     </div>
-    <div class="warn2" id="warn">El ${th.vn} está dormido… ¡termina antes de que despierte!</div>
+    <div class="warn2" id="warn">${vEl(th)} está dormido… ¡termina antes de que despierte!</div>
     <button class="btn ok big" data-a="run-done">✅ ¡Terminé!</button>
     <div style="display:flex;justify-content:center;gap:4px;flex-wrap:wrap">
       <button class="link adjbtn" data-a="adjust">🔒 Papás: ajustar tiempo</button>
@@ -433,10 +472,10 @@ function tickRun(){
   $('clock').textContent = mmss(left); $('clock').classList.toggle('hot', left <= 30000);
   $('elapsed').textContent = mmss(el); $('limit').textContent = mmss(p.run.limit); $('tbar').style.width = (frac*100) + '%';
   $('boss').style.transform = `scale(${0.6 + frac*2.2})`; $('boss').classList.toggle('angry', frac > 0.75);
-  $('warn').textContent = frac < 0.5 ? `El ${th.vn} está dormido… ¡termina antes de que despierte!` : frac < 0.8 ? `¡Apúrate! El ${th.vn} está creciendo` : `¡Cuidado! El ${th.vn} casi te alcanza`;
+  $('warn').textContent = frac < 0.5 ? `${vEl(th)} está dormido… ¡termina antes de que despierte!` : frac < 0.8 ? `¡Apúrate! ${vEl(th)} está creciendo` : `¡Cuidado! ${vEl(th)} casi te alcanza`;
   said[k] = said[k] || {};
-  if (frac >= 0.5 && !said[k].a){ said[k].a = 1; speak('¡Apúrate! El ' + th.vn + ' está creciendo'); }
-  if (frac >= 0.8 && !said[k].b){ said[k].b = 1; speak('¡Cuidado! El ' + th.vn + ' casi te alcanza'); }
+  if (frac >= 0.5 && !said[k].a){ said[k].a = 1; speak('¡Apúrate! ' + vEl(th) + ' está creciendo'); }
+  if (frac >= 0.8 && !said[k].b){ said[k].b = 1; speak('¡Cuidado! ' + vEl(th) + ' casi te alcanza'); }
   if (left <= 10000) sfx('tick');
 }
 
@@ -445,7 +484,7 @@ function lose(p, t){
   dayLog(p, d)[t.id] = {s:'lost', pts:-pen, name:t.name, emoji:t.emoji, at:now()};
   p.run = null; touchP(p); save(); keepAwake(false);
   modal = {type:'lost', pen, th:theme(p), t};
-  sfx('bad'); speak('El ' + theme(p).vn + ' te ganó. Pierdes ' + pen + ' puntos');
+  sfx('bad'); speak(vEl(theme(p)) + ' te ganó. Pierdes ' + pen + ' puntos');
   render();
 }
 
@@ -456,20 +495,20 @@ function startFight(t, usedMs, limitMs){
   game.life = Math.max(700, 2000 - (lv-1)*200);   // en cada nivel los enemigos son más rápidos
   game.every = Math.max(300, 750 - (lv-1)*70);
   render(); spawn(); game.timers.push(setInterval(spawn, game.every));
-  speak('¡Derrota al ' + game.th.vn + '!');
+  speak('¡Derrota ' + vAl(game.th) + '!');
 }
 const bossScale = () => (1 + game.frac*1.3) * (1 - 0.65*game.hits/game.goal);
 function fightHTML(){
   const g = game, th = g.th;
   if (g.phase === 'result'){ const r = g.res; return `<div class="scene" style="justify-content:center">
     <div class="giant">${r.win ? '🏆' : '💨'}</div>
-    <h2>${r.win ? '¡Venciste al ' + th.vn + '!' : '¡El ' + th.vn + ' escapó, pero cumpliste tu misión!'}</h2>
+    <h2>${r.win ? '¡Venciste ' + vAl(th) + '!' : '¡' + vEl(th) + ' escapó, pero cumpliste tu misión!'}</h2>
     <div class="score">⏱️ Hiciste "${esc(g.t.name)}" en ${mmss(g.usedMs)} de ${mmss(g.limitMs)}<b>+${r.pts} ⭐</b>⏳ Pídele a papá o mamá que apruebe tu misión</div>
     <button class="btn ok big" data-a="g-exit">Continuar</button></div>`; }
   return `<div class="scene">
-    <div class="fhud" style="width:100%"><span class="chip" id="fclock">⏱️ 0:30</span><b>¡Derrota al ${th.vn}!</b><span class="chip" id="fcount">0/${g.goal}</span></div>
+    <div class="fhud" style="width:100%"><span class="chip" id="fclock">⏱️ 0:30</span><b>¡Derrota ${vAl(th)}!</b><span class="chip" id="fcount">0/${g.goal}</span></div>
     <div class="bossWrap"><div class="bossTop" id="boss2" style="transform:scale(${bossScale()})">${th.villain}</div></div>
-    <div class="muted">Toca a sus ayudantes para hacerlo pequeño</div>
+    <div class="muted">Toca a sus ayudantes para ${th.art === 'la' ? 'hacerla pequeña' : 'hacerlo pequeño'}</div>
     <div id="area"><div class="deco">${th.deco}</div></div></div>`;
 }
 function spawn(){
@@ -527,14 +566,14 @@ function modalHTML(){
     case 'start': {
       const p = cur(), t = modal.t, th = theme(p);
       inner = `<div class="giant">${t.emoji}</div><h2>${esc(t.name)}</h2>
-        <p>Tienes <b>${t.minutes} min</b>. Si el cronómetro llega a cero, el ${th.vn} ${th.villain} crecerá, te ganará y perderás ${Math.ceil((shares()[t.id]||0)/2)} ⭐.</p>
-        <p>Si terminas a tiempo, peleas contra él y ganas <b>${shares()[t.id]} ⭐</b>.</p>
+        <p>Tienes <b>${t.minutes} min</b>. Si el cronómetro llega a cero, ${vel(th)} ${th.villain} crecerá, te ganará y perderás ${Math.ceil((shares()[t.id]||0)/2)} ⭐.</p>
+        <p>Si terminas a tiempo, peleas contra ${vel(th)} y ganas <b>${shares()[t.id]} ⭐</b>.</p>
         <button class="btn ok big" data-a="run-start">▶️ ¡Empezar!</button>
         <button class="link" data-a="close">Ahora no</button>`;
       break;
     }
     case 'lost':
-      inner = `<div class="giant" style="font-size:130px">${modal.th.villain}</div><h2>¡El ${modal.th.vn} te ganó!</h2>
+      inner = `<div class="giant" style="font-size:130px">${modal.th.villain}</div><h2>¡${vEl(modal.th)} te ganó!</h2>
         <p>Se acabó el tiempo de "${esc(modal.t.name)}". Pierdes ${modal.pen} ⭐. ¡Mañana lo vences!</p>
         <button class="btn" data-a="close">Ok</button>`;
       break;
@@ -658,7 +697,7 @@ function render(){
 }
 
 const val = id => (document.getElementById(id) || {}).value || '';
-const openEditor = p => { editor = p ? {a:{...p.av}, pid:p.id, tab:'piel', theme:p.theme} : {a:defaultAvatar(), pid:null, name:'', theme:'monstruos', tab:'piel'}; };
+const openEditor = p => { editor = p ? {a:{...p.av}, pid:p.id, tab:'piel', theme:p.theme} : {a:defaultAvatar(), pid:null, name:'', theme:'monstruos', tab:'listos'}; };
 const findP = id => profiles().find(x => x.id === id);
 
 document.addEventListener('click', e => {
@@ -680,6 +719,7 @@ document.addEventListener('click', e => {
       if (part && part.l > lv){ editor.err = `🔒 Se desbloquea en el nivel ${part.l} (${LEVELS[part.l-1].n})`; sfx('bad'); break; }
       editor.err = null; editor.a[k] = v; sfx('pop'); break;
     }
+    case 'ed-preset': editor.a = {...PRESETS[+id].a}; editor.err = null; sfx('pop'); break;
     case 'ed-cancel': editor = null; break;
     case 'ed-save': {
       if (editor.pid){ const q = findP(editor.pid); q.av = editor.a; touchP(q); editor = null; save(); sfx('ok'); break; }
