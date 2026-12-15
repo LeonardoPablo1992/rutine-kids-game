@@ -1,4 +1,4 @@
-# 🦸 Rutikid
+# 🦸 Runki
 
 Juego para que los niños cumplan sus rutinas diarias (bañarse, comer, lavarse los dientes, tarea…) como misiones.
 

@@ -1,5 +1,5 @@
 /* =====================================================================
-   RUTIKID v4 — juego de hábitos para niños
+   RUNKI v4 — juego de hábitos para niños
    · Avatar por bloques creado desde cero (piezas que se desbloquean por nivel)
    · 7 niveles. Cada misión la aprueba papá o mamá antes de sumar puntos
    · Cada misión tiene tiempo (lo ponen los papás) y cronómetro: si se acaba,
@@ -36,6 +36,7 @@ const PARTS = {
   print:[{id:'',n:'Lisa',l:1},{id:'⭐',n:'Estrella',l:1},{id:'🦖',n:'Dino',l:1},{id:'⚡',n:'Rayo',l:2},{id:'🔥',n:'Fuego',l:4},{id:'💎',n:'Diamante',l:6},{id:'👑',n:'Corona',l:7}],
   extra:[{id:'none',n:'Nada',l:1},{id:'mochila',n:'Mochila',l:2},{id:'capa',n:'Capa',l:3},{id:'alas',n:'Alas',l:6}]
 };
+const LOGO = (big) => `<div class="logo ${big ? 'big' : ''}" aria-label="Runki">${'RUNKI'.split('').map((c,i) => `<span style="--i:${i}">${c}</span>`).join('')}</div>`;
 const PRAISE = ['¡Bien hecho!','¡Eres un héroe!','¡Súper!','¡Increíble!','¡Lo lograste!','¡Así se hace!'];
 
 /* ---------- utilidades ---------- */
@@ -273,7 +274,7 @@ function updSync(){ document.querySelectorAll('.sync').forEach(el => el.textCont
 
 /* ================= PANTALLAS ================= */
 function profilesHTML(){
-  return `<h1>🦸 Rutikid</h1><p class="sub">${niceDate(todayStr(), {weekday:'long', day:'numeric', month:'long'})} · ¿Quién va a jugar hoy?</p>
+  return `${LOGO(true)}<p class="sub">${niceDate(todayStr(), {weekday:'long', day:'numeric', month:'long'})} · ¿Quién va a jugar hoy?</p>
   <div class="pgrid">
     ${profiles().map(p => `<button class="pcard" data-a="pick-profile" data-id="${p.id}">
       ${avatarSVG(p.av, 110)}<b>${esc(p.name)}</b><small>${theme(p).icon} Nivel ${level(p)} · ⭐ ${cyclePoints(p)}</small></button>`).join('')}
@@ -296,6 +297,7 @@ function homeHTML(){
   const pts = dayPoints(p), n = dayN(), days = cycleDays();
   const full = days.filter(d => dayFull(p, d)).length;
   return `
+  ${LOGO(false)}
   <header class="top">
     <button class="icon" data-a="go-profiles" aria-label="Cambiar héroe">👥</button>
     <div class="who"><button class="avbtn" data-a="edit-avatar" aria-label="Editar avatar">${avatarSVG(p.av, 46)}</button><b>${esc(p.name)}</b></div>

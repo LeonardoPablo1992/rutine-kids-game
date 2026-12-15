@@ -170,3 +170,12 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .cloudf input{flex:1 1 100%}
 .adjbtn{font-size:14px}
 .overlay.still,.overlay.still .modal{animation:none}
+
+/* ---- logo Runki ---- */
+.logo{display:flex;justify-content:center;gap:4px;margin:12px 0 14px;font-weight:900;font-size:38px;letter-spacing:.02em;line-height:1}
+.logo.big{font-size:60px;margin:14px 0 6px}
+.logo span{display:inline-block;color:#fff;padding:4px 7px 6px;border-radius:10px;-webkit-text-stroke:1px rgba(0,0,0,.15);
+  background:var(--c);box-shadow:0 4px 0 rgba(0,0,0,.25);transform:rotate(calc((var(--i) - 2) * 4deg));animation:logoHop 2.6s ease-in-out infinite;animation-delay:calc(var(--i) * .12s)}
+.logo span:nth-child(1){--c:#E03131}.logo span:nth-child(2){--c:#F76707}.logo span:nth-child(3){--c:#FAB005}
+.logo span:nth-child(4){--c:#40C057}.logo span:nth-child(5){--c:#1C7ED6}.logo span:nth-child(6){--c:#7048E8}.logo span:nth-child(7){--c:#E64980}
+@keyframes logoHop{0%,80%,100%{translate:0 0}90%{translate:0 -6px}}
