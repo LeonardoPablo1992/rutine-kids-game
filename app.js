@@ -29,6 +29,28 @@ const THEMES = {
   zombies:  {name:'Zombies', icon:'🧟', villain:'🧟', vn:'Zombie', minions:['🧟','🧠','💀','🦴'], deco:'🪦',
              pri:'#5C940D', dark:'#3F6B07', grad:'linear-gradient(135deg,#82C91E,#495057)', bg:'#F4FCE3', scene:'linear-gradient(180deg,#C0EB75,#DEE2E6)'}
 };
+/* Partículas de cada mundo (flotan en el fondo) */
+const FX = {jurasico:['🍃','🌿','🦋'], carreras:['💨','⭐','🏁'], monstruos:['✨','🌙','⭐'], zombies:['🦇','🌫️','💀'],
+            princesas:['✨','💖','👑'], unicornios:['☁️','⭐','🌈'], sirenas:['🫧','🐠','🫧']};
+const themeKey = th => Object.keys(THEMES).find(k => THEMES[k] === th) || 'monstruos';
+/* Paisaje vectorial por capas (montañas, olas, colinas): se ve nítido en cualquier pantalla */
+function landscape(th){
+  return `<svg class="land" viewBox="0 0 400 160" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 92 Q50 52 110 84 T230 70 T330 76 T400 62 V160 H0Z" fill="${th.pri}" opacity=".16"/>
+    <path d="M0 118 Q70 84 150 112 T300 100 T400 104 V160 H0Z" fill="${th.pri}" opacity=".26"/>
+    <path d="M0 140 Q90 118 190 136 T400 128 V160 H0Z" fill="${th.dark}" opacity=".34"/></svg>`;
+}
+function particles(th, n = 12){
+  const fx = FX[themeKey(th)] || ['✨'];
+  return Array.from({length:n}, (_, i) => `<span class="pt" style="left:${(i*37 + 7) % 100}%;animation-delay:${-((i*1.9) % 14).toFixed(1)}s;animation-duration:${11 + (i*7) % 9}s;font-size:${14 + (i*5) % 18}px">${fx[i % fx.length]}</span>`).join('');
+}
+const sceneBG = th => `<div class="scenebg">${landscape(th)}${particles(th)}</div>`;
+let bgKey = '';
+function paintBG(th){
+  const k = themeKey(th); if (k === bgKey) return; bgKey = k;
+  const bg = document.getElementById('bg'); if (bg) bg.innerHTML = landscape(th) + particles(th, 10);
+}
+
 /* "El T-Rex" / "La Bruja": artículo correcto para cada villano */
 const vEl = th => (th.art === 'la' ? 'La ' : 'El ') + th.vn;
 const vel = th => (th.art === 'la' ? 'la ' : 'el ') + th.vn;
@@ -81,16 +103,17 @@ const clone = o => JSON.parse(JSON.stringify(o));
    S.profiles → cada héroe: datos (gana el más reciente, p.at) + registro diario p.log (se combina entrada por entrada).
    D          → ajustes de este celular: héroe actual, sonido, voz, conexión a la nube. */
 function defaults(){
-  const T = (e,n,p,min,w) => ({id:uid(), emoji:e, name:n, period:p, minutes:min, weight:w});
+  const ALL = [1,2,3,4,5,6,7], LV = [1,2,3,4,5];
+  const T = (e,n,time,min,w,days = ALL) => ({id:uid(), emoji:e, name:n, time, days, minutes:min, weight:w, who:[]});
   const R = (e,n,c) => ({id:uid(), emoji:e, name:n, cost:c});
   return {
     cfg:{
       cfgAt:0, pin:'1234',
       tasks:[
-        T('🛏️','Tender la cama','manana',5,1), T('🚿','Bañarse','manana',15,2), T('👕','Cambiarse de ropa','manana',7,1),
-        T('🥣','Desayunar','manana',20,1), T('🪥','Lavarse los dientes','manana',3,1),
-        T('🍽️','Comer','tarde',30,1), T('📚','Hacer la tarea','tarde',40,3), T('🧸','Recoger juguetes','tarde',10,1),
-        T('🍲','Cenar','noche',25,1), T('🪥','Lavarse los dientes','noche',3,1), T('🌙','Ponerse la pijama','noche',5,1), T('🎒','Preparar la mochila','noche',5,1)
+        T('🛏️','Tender la cama','07:00',5,1), T('🚿','Bañarse','07:10',15,2), T('👕','Cambiarse de ropa','07:30',7,1),
+        T('🥣','Desayunar','07:40',20,1), T('🪥','Lavarse los dientes','08:00',3,1),
+        T('🍽️','Comer','14:30',30,1), T('📚','Hacer la tarea','16:00',40,3,LV), T('🧸','Recoger juguetes','18:00',10,1),
+        T('🍲','Cenar','19:30',25,1), T('🪥','Lavarse los dientes','20:00',3,1), T('🌙','Ponerse la pijama','20:15',5,1), T('🎒','Preparar la mochila','20:30',5,1,[7,1,2,3,4])
       ],
       rewards:[R('📺','Tarde de caricaturas',200), R('🍦','Un helado',350), R('🏞️','Salida al parque',500), R('🎬','Noche de película',600), R('🧸','Juguete sorpresa',680)],
       cycle:{start:todayStr(), rewards:{}},
@@ -101,10 +124,23 @@ function defaults(){
 }
 function loadJSON(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } }
 let S = loadJSON(KEY); if (!S || !S.cfg) S = defaults();
-const CONF = window.HEROES_CONFIG || {};
-let D = Object.assign({current:null, sound:true, voice:true, cloud:{url:CONF.supabaseUrl || '', key:CONF.supabaseAnonKey || '', code:'', pass:''}, lastSync:0}, loadJSON(DKEY) || {});
-if (!D.cloud.url && CONF.supabaseUrl) D.cloud.url = CONF.supabaseUrl;
-if (!D.cloud.key && CONF.supabaseAnonKey) D.cloud.key = CONF.supabaseAnonKey;
+const CONF = window.RUNKI_CONFIG || window.HEROES_CONFIG || {};
+let D = Object.assign({current:null, sound:true, voice:true, server:{url:'', key:''}, skipAuth:false, lastSync:0}, loadJSON(DKEY) || {});
+delete D.cloud;   // versión anterior (código de familia): ya no se usa
+const serverUrl = () => (CONF.supabaseUrl || D.server.url || '').trim();
+const serverKey = () => (CONF.supabaseAnonKey || D.server.key || '').trim();
+
+/* Migración: tareas de versiones anteriores (mañana/tarde/noche) → hora y días */
+function migrate(){
+  const def = {manana:'07:00', tarde:'15:00', noche:'20:00'};
+  (S.cfg.tasks || []).forEach(t => {
+    if (!t.time) t.time = def[t.period] || '08:00';
+    if (!Array.isArray(t.days) || !t.days.length) t.days = [1,2,3,4,5,6,7];
+    if (!Array.isArray(t.who)) t.who = [];
+    delete t.period;
+  });
+}
+migrate();
 
 function saveLocal(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 function saveDevice(){ try { localStorage.setItem(DKEY, JSON.stringify(D)); } catch(e){} }
@@ -122,6 +158,16 @@ const cur = () => profiles().find(p => p.id === D.current);
 if (cur()) view = 'home';
 const theme = p => THEMES[(p && p.theme) || 'monstruos'] || THEMES.monstruos;
 const tasks = () => S.cfg.tasks;
+const DAYS_ES = ['L','M','M','J','V','S','D'];
+const DAYS_LONG = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+const wdOf = d => ((parse(d).getDay() + 6) % 7) + 1;                     // 1 = lunes … 7 = domingo
+const minOf = hhmm => { const [h, m] = (hhmm || '00:00').split(':').map(Number); return h*60 + m; };
+const periodOf = t => { const h = minOf(t.time) / 60; return h < 12 ? 'manana' : h < 19 ? 'tarde' : 'noche'; };
+const forKid = (t, p) => !p || !t.who || !t.who.length || t.who.includes(p.id);
+/* tareas que le tocan a un hijo en una fecha, ordenadas por hora */
+const tasksFor = (d = todayStr(), p = null) => tasks().filter(t => t.days.includes(wdOf(d)) && forKid(t, p)).sort((a,b) => minOf(a.time) - minOf(b.time));
+const daysText = days => { const k = [...days].sort().join(''); return k === '1234567' ? 'Todos los días' : k === '12345' ? 'Lunes a viernes' : k === '67' ? 'Fin de semana' : [...days].sort().map(d => DAYS_ES[d-1]).join(' '); };
+const nowMin = () => { const n = new Date(); return n.getHours()*60 + n.getMinutes(); };
 
 /* registro: p.log[fecha][clave] = {s:'pending'|'ok'|'lost'|'rejected', pts, name, emoji, at, ...} */
 const dayLog = (p, d = todayStr()) => { p.log = p.log || {}; return p.log[d] = p.log[d] || {}; };
@@ -134,11 +180,19 @@ function pointsBetween(p, from, to){
 const xp = p => pointsBetween(p, '0000-00-00');
 const level = p => LEVELS.filter(l => xp(p) >= l.xp).length;
 const dayPoints = (p, d = todayStr()) => Object.values((p.log || {})[d] || {}).filter(counts).reduce((a,x) => a + x.pts, 0);
-const dayFull = (p, d) => tasks().length > 0 && tasks().every(t => (status(p, t.id, d) || {}).s === 'ok');
-function streak(p){ let d = todayStr(); if (!dayFull(p, d)) d = addDays(d, -1); let n = 0; while (dayFull(p, d) && n < 400){ n++; d = addDays(d, -1); } return n; }
-function shares(){
-  const W = tasks().reduce((a,t) => a + (t.weight || 1), 0), out = {}; if (!W) return out;
-  const raw = tasks().map(t => ({id:t.id, v:100 * (t.weight || 1) / W}));
+const dayFull = (p, d) => { const ts = tasksFor(d, p); return ts.length > 0 && ts.every(t => (status(p, t.id, d) || {}).s === 'ok'); };
+const freeDay = (p, d) => tasksFor(d, p).length === 0;
+function streak(p){
+  let d = todayStr(), n = 0, guard = 0;
+  if (!dayFull(p, d)) d = addDays(d, -1);
+  while (guard++ < 400){ if (freeDay(p, d)){ d = addDays(d, -1); continue; } if (!dayFull(p, d)) break; n++; d = addDays(d, -1); }
+  return n;
+}
+/* Cada día vale 100 puntos, repartidos entre las tareas que le tocan a ese hijo ese día */
+function shares(p = cur(), d = todayStr()){
+  const ts = tasksFor(d, p);
+  const W = ts.reduce((a,t) => a + (t.weight || 1), 0), out = {}; if (!W) return out;
+  const raw = ts.map(t => ({id:t.id, v:100 * (t.weight || 1) / W}));
   let sum = 0; raw.forEach(r => { out[r.id] = Math.floor(r.v); sum += out[r.id]; });
   raw.slice().sort((a,b) => (b.v % 1) - (a.v % 1)).slice(0, 100 - sum).forEach(r => out[r.id]++);
   return out;
@@ -166,6 +220,7 @@ function randomAvatar(lv){
   return {skin:pick(SKIN), face:pick(ok('face')), hair:pick(ok('hair')), hairC:pick(HAIRC), shirt:pick(COLORS), print:pick(ok('print')),
           pants:pick(COLORS), bottom:pick(ok('bottom')), shoes:pick(COLORS), extra:pick(ok('extra')), extraC:pick(COLORS)};
 }
+let svgSeq = 0;
 function avatarSVG(a, h = 120){
   a = a || defaultAvatar();
   const s = a.skin, dk = 'rgba(0,0,0,.2)', sw = 'stroke="'+dk+'" stroke-width="1.5"', ec = a.extraC, hc = a.hairC;
@@ -206,14 +261,20 @@ function avatarSVG(a, h = 120){
     case 'cuernos': hairF = `<path d="M34 17 L29 0 L41 12 Z M66 17 L71 0 L59 12 Z" fill="#FFF3BF" stroke="#E8590C" stroke-width="1.5"/>`; break;
     case 'corona': hairF = `<path d="M32 17 L32 3 L41 10 L50 0 L59 10 L68 3 L68 17 Z" fill="#FAB005" stroke="#E67700" stroke-width="1.5"/>`; break;
   }
-  return `<svg viewBox="0 0 100 130" height="${h}" width="${Math.round(h*100/130)}" aria-hidden="true">${back}
-    ${legs}
-    <rect x="28" y="116" width="22" height="10" rx="3" fill="${a.shoes}" ${sw}/><rect x="50" y="116" width="22" height="10" rx="3" fill="${a.shoes}" ${sw}/>
+  const gid = 'rk' + (++svgSeq), L = `fill="url(#${gid})"`;
+  // luz de arriba y sombra abajo en cada bloque: se ve como un muñeco 3D, nítido en cualquier resolución (es vectorial)
+  const shade = (x, y, w, hh, rx = 3) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="${rx}" ${L}/>`;
+  const shine = !['robot','lentes','chapitas'].includes(a.face) ? `<circle cx="43.3" cy="28.9" r="1.1" fill="#fff"/><circle cx="59.3" cy="28.9" r="1.1" fill="#fff"/>` : '';
+  return `<svg viewBox="0 0 100 130" height="${h}" width="${Math.round(h*100/130)}" aria-hidden="true">
+    <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".38" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".26"/></linearGradient></defs>
+    <ellipse cx="50" cy="127" rx="30" ry="3" fill="#000" opacity=".16"/>${back}
+    ${legs}${shade(30,88,19,32,2)}${shade(51,88,19,32,2)}
+    <rect x="28" y="116" width="22" height="10" rx="3" fill="${a.shoes}" ${sw}/><rect x="50" y="116" width="22" height="10" rx="3" fill="${a.shoes}" ${sw}/>${shade(28,116,22,10)}${shade(50,116,22,10)}
     <rect x="13" y="50" width="15" height="37" rx="4" fill="${s}" ${sw}/><rect x="72" y="50" width="15" height="37" rx="4" fill="${s}" ${sw}/>
-    <rect x="13" y="50" width="15" height="15" rx="4" fill="${a.shirt}" ${sw}/><rect x="72" y="50" width="15" height="15" rx="4" fill="${a.shirt}" ${sw}/>
-    <rect x="28" y="50" width="44" height="40" rx="4" fill="${a.shirt}" ${sw}/>${skirt}${front}
+    <rect x="13" y="50" width="15" height="15" rx="4" fill="${a.shirt}" ${sw}/><rect x="72" y="50" width="15" height="15" rx="4" fill="${a.shirt}" ${sw}/>${shade(13,50,15,37,4)}${shade(72,50,15,37,4)}
+    <rect x="28" y="50" width="44" height="40" rx="4" fill="${a.shirt}" ${sw}/>${shade(28,50,44,40,4)}<rect x="31" y="53" width="4" height="30" rx="2" fill="#fff" opacity=".18"/>${skirt}${skirt ? `<path d="M28 84 L72 84 L80 106 L20 106 Z" ${L} opacity=".8"/>` : ''}${front}
     ${a.print ? `<text x="50" y="77" font-size="18" text-anchor="middle">${a.print}</text>` : ''}
-    <rect x="31" y="14" width="38" height="36" rx="10" fill="${s}" ${sw}/>${face}${hairF}</svg>`;
+    <rect x="31" y="14" width="38" height="36" rx="10" fill="${s}" ${sw}/>${shade(31,14,38,36,10)}<rect x="34" y="18" width="4" height="24" rx="2" fill="#fff" opacity=".22"/>${face}${shine}${hairF}</svg>`;
 }
 
 /* ---------- sonido, voz, efectos ---------- */
@@ -259,17 +320,45 @@ async function keepAwake(on){
   } catch(e){ wakeLock = null; }
 }
 
-/* ================= NUBE (Supabase) ================= */
-let syncing = false, syncMsg = '';
-const cloudOn = () => !!(D.cloud && D.cloud.url && D.cloud.key && D.cloud.code && D.cloud.pass);
-async function rpc(fn, body){
-  const r = await fetch(D.cloud.url.replace(/\/+$/,'') + '/rest/v1/rpc/' + fn, {
-    method:'POST', headers:{'apikey':D.cloud.key, 'Authorization':'Bearer ' + D.cloud.key, 'Content-Type':'application/json'},
-    body:JSON.stringify(body)
+/* ================= CUENTA DE PAPÁS Y NUBE (Supabase Auth) =================
+   · Papá o mamá crea su cuenta con correo y contraseña; Supabase manda un correo para confirmarla.
+   · Con esa cuenta se inicia sesión en cualquier celular, tablet o computadora.
+   · El juego de la familia se guarda en la tabla runki_juegos (una fila por cuenta, protegida con RLS). */
+let sb = null, authUser = null, authReady = false, syncing = false, syncMsg = '', recovery = false;
+const SITE = () => location.origin + location.pathname;
+function initAuth(){
+  if (!serverUrl() || !serverKey() || !window.supabase) { authReady = true; return; }
+  try {
+    sb = window.supabase.createClient(serverUrl(), serverKey(), {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:'implicit', storageKey:'runki-auth'}});
+  } catch(e){ sb = null; authReady = true; return; }
+  sb.auth.onAuthStateChange((ev, session) => {
+    const was = authUser && authUser.id;
+    authUser = session ? session.user : null; authReady = true;
+    if (ev === 'PASSWORD_RECOVERY'){ recovery = true; view = 'auth'; authMode = 'newpass'; }
+    if (authUser && authUser.id !== was && !recovery){ if (view === 'auth') view = cur() ? 'home' : 'profiles'; setTimeout(() => sync(), 0); }
+    if (!game && !editor && !busyUI()) render();
   });
-  const j = await r.json().catch(() => null);
-  if (!r.ok) throw new Error((j && (j.message || j.hint)) || ('Error ' + r.status));
-  return j;
+  // llegó desde el correo de confirmación
+  if (/type=signup|type=email/.test(location.hash)) authMsg = '✅ ¡Correo confirmado! Ya puedes iniciar sesión.';
+  if (/error_description=/.test(location.hash)) authErr = decodeURIComponent((location.hash.match(/error_description=([^&]+)/) || [])[1] || '').replace(/\+/g, ' ');
+}
+const cloudOn = () => !!(sb && authUser);
+const needAuth = () => sb && authReady && !authUser && !D.skipAuth;
+function esError(e){
+  const m = (e && e.message) || String(e || '');
+  const map = [
+    [/Invalid login credentials/i, 'Correo o contraseña incorrectos.'],
+    [/Email not confirmed/i, 'Primero confirma tu correo: abre el enlace que te enviamos (revisa también Spam).'],
+    [/already registered|already been registered/i, 'Ese correo ya tiene cuenta. Inicia sesión o recupera tu contraseña.'],
+    [/Password should be at least/i, 'La contraseña debe tener al menos 8 caracteres.'],
+    [/weak|pwned/i, 'Esa contraseña es muy fácil de adivinar. Usa otra.'],
+    [/rate limit|too many|security purposes/i, 'Demasiados intentos. Espera un minuto e inténtalo otra vez.'],
+    [/invalid.*email|email.*invalid/i, 'Ese correo no es válido.'],
+    [/Failed to fetch|NetworkError|Load failed/i, 'Sin internet. Inténtalo cuando tengas conexión.'],
+    [/same.*password|should be different/i, 'La nueva contraseña debe ser distinta a la anterior.']
+  ];
+  for (const [re, t] of map) if (re.test(m)) return t;
+  return m || 'Algo salió mal. Inténtalo de nuevo.';
 }
 function merge(a, b){
   if (!b || !b.cfg) return a;
@@ -287,28 +376,162 @@ function merge(a, b){
   out.profiles = Object.values(map);
   return out;
 }
-const busyUI = () => { const el = document.activeElement; return game || editor || (el && /INPUT|SELECT|TEXTAREA/.test(el.tagName)); };
+const busyUI = () => { const el = document.activeElement; return game || editor || (modal && modal.type === 'taskedit') || (el && /INPUT|SELECT|TEXTAREA/.test(el.tagName)); };
 async function sync(manual){
   if (!cloudOn() || syncing) return;
   syncing = true; syncMsg = '🔄 Sincronizando…'; updSync();
   try {
-    const remote = await rpc('cargar_familia', {p_codigo:D.cloud.code, p_clave:D.cloud.pass});
+    const {data:row, error:e1} = await sb.from('runki_juegos').select('data').eq('user_id', authUser.id).maybeSingle();
+    if (e1) throw e1;
     const before = JSON.stringify(S);
-    if (remote && remote.data) S = merge(S, remote.data);
+    if (row && row.data && row.data.cfg){ S = merge(S, row.data); migrate(); }
     saveLocal();
-    await rpc('guardar_familia', {p_codigo:D.cloud.code, p_clave:D.cloud.pass, p_data:S});
+    const {error:e2} = await sb.from('runki_juegos').upsert({user_id:authUser.id, data:S, updated_at:new Date().toISOString()});
+    if (e2) throw e2;
     D.lastSync = now(); syncMsg = ''; saveDevice();
     if (JSON.stringify(S) !== before && !busyUI()) render();
-    if (manual) flash('☁️ Guardado en la nube');
-  } catch(e){ syncMsg = '⚠️ Sin conexión a la nube: ' + e.message; }
+    if (manual) flash('☁️ Guardado en tu cuenta');
+  } catch(e){ syncMsg = '⚠️ Sin conexión a la nube: ' + esError(e); }
   syncing = false; updSync();
 }
 function syncText(){
-  if (!cloudOn()) return '📱 Solo en este celular';
+  if (!sb) return '📱 Solo en este dispositivo';
+  if (!authUser) return '📱 Sin cuenta: solo en este dispositivo';
   if (syncMsg) return syncMsg;
   return D.lastSync ? '☁️ Guardado ' + new Date(D.lastSync).toLocaleTimeString('es-MX', {hour:'2-digit', minute:'2-digit'}) : '☁️ Conectado';
 }
 function updSync(){ document.querySelectorAll('.sync').forEach(el => el.textContent = syncText()); }
+
+/* ---------- pantalla de cuenta (iniciar sesión / crear cuenta / recuperar) ---------- */
+let authMode = 'login', authMsg = '', authErr = '', authBusy = false;
+function authHTML(){
+  const m = authMode;
+  const title = {login:'Inicia sesión', signup:'Crea tu cuenta', forgot:'Recupera tu contraseña', newpass:'Nueva contraseña', check:'Revisa tu correo'}[m];
+  let body = '';
+  if (m === 'check') body = `<div class="giant" style="font-size:64px">📬</div>
+      <p class="muted center">Te enviamos un correo a <b>${esc(authEmail)}</b>. Ábrelo y toca el enlace para confirmar tu cuenta (revisa también <b>Spam</b>). Después vuelve aquí e inicia sesión.</p>
+      <button class="btn big" data-a="auth-mode" data-id="login">Ya lo confirmé: iniciar sesión</button>
+      <button class="link" data-a="auth-resend">Reenviar correo</button>`;
+  else if (m === 'newpass') body = `<input id="au-pass" type="password" autocomplete="new-password" placeholder="Nueva contraseña (mín. 8)">
+      <input id="au-pass2" type="password" autocomplete="new-password" placeholder="Repite la contraseña">
+      <button class="btn big" data-a="auth-newpass" ${authBusy ? 'disabled' : ''}>Guardar contraseña</button>`;
+  else body = `<input id="au-email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" placeholder="Correo de papá o mamá" value="${esc(authEmail)}">
+      ${m !== 'forgot' ? `<input id="au-pass" type="password" autocomplete="${m === 'signup' ? 'new-password' : 'current-password'}" placeholder="${m === 'signup' ? 'Contraseña (mín. 8)' : 'Contraseña'}">` : ''}
+      ${m === 'signup' ? `<input id="au-pass2" type="password" autocomplete="new-password" placeholder="Repite la contraseña">` : ''}
+      <button class="btn big" data-a="auth-${m}" ${authBusy ? 'disabled' : ''}>${authBusy ? 'Un momento…' : {login:'Entrar', signup:'Crear cuenta', forgot:'Enviarme el enlace'}[m]}</button>
+      ${m === 'login' ? `<button class="link" data-a="auth-mode" data-id="forgot">¿Olvidaste tu contraseña?</button>
+        <div class="or">¿Primera vez?</div><button class="btn ok big" data-a="auth-mode" data-id="signup">Crear cuenta nueva</button>` :
+        `<button class="link" data-a="auth-mode" data-id="login">Ya tengo cuenta: iniciar sesión</button>`}`;
+  return `${LOGO(true)}
+  <div class="card authcard">
+    <h2>👨‍👩‍👧 ${title}</h2>
+    <p class="muted" style="font-size:14px;margin:6px 0 12px">${m === 'signup' ? 'La cuenta es para papá o mamá. Con ella abres el juego de tu familia en cualquier dispositivo.' : m === 'forgot' ? 'Te mandaremos un correo con un enlace para elegir una nueva contraseña.' : m === 'login' ? 'Con tu cuenta, el juego, los niveles y las tareas se guardan en la nube.' : ''}</p>
+    ${authMsg ? `<p class="good">${authMsg}</p>` : ''}${authErr ? `<p class="warn">${esc(authErr)}</p>` : ''}
+    ${body}
+  </div>
+  ${m !== 'newpass' ? `<button class="link center" style="display:block;margin:6px auto" data-a="auth-skip">Jugar sin cuenta (solo en este dispositivo)</button>` : ''}`;
+}
+let authEmail = '';
+async function authAction(a){
+  const email = (val('au-email') || authEmail).trim().toLowerCase(), pass = val('au-pass'), pass2 = val('au-pass2');
+  if (email) authEmail = email;
+  authErr = ''; authMsg = '';
+  const fail = t => { authErr = t; authBusy = false; render(); };
+  if (a !== 'newpass' && a !== 'resend' && !/^\S+@\S+\.\S+$/.test(email)) return fail('Escribe un correo válido.');
+  if ((a === 'signup' || a === 'newpass') && pass.length < 8) return fail('La contraseña debe tener al menos 8 caracteres.');
+  if ((a === 'signup' || a === 'newpass') && pass !== pass2) return fail('Las contraseñas no coinciden.');
+  if (a === 'login' && !pass) return fail('Escribe tu contraseña.');
+  authBusy = true; render();
+  try {
+    if (a === 'login'){
+      const {error} = await sb.auth.signInWithPassword({email, password:pass}); if (error) throw error;
+      D.skipAuth = false; saveDevice(); flash('👋 ¡Hola! Sesión iniciada');
+    } else if (a === 'signup'){
+      const {data, error} = await sb.auth.signUp({email, password:pass, options:{emailRedirectTo:SITE()}}); if (error) throw error;
+      if (data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new Error('already registered');
+      if (!data.session) authMode = 'check';
+    } else if (a === 'forgot'){
+      const {error} = await sb.auth.resetPasswordForEmail(email, {redirectTo:SITE()}); if (error) throw error;
+      authMsg = '📬 Listo. Revisa tu correo y abre el enlace para elegir una nueva contraseña.'; authMode = 'login';
+    } else if (a === 'resend'){
+      const {error} = await sb.auth.resend({type:'signup', email:authEmail, options:{emailRedirectTo:SITE()}}); if (error) throw error;
+      authMsg = '📬 Te reenviamos el correo.';
+    } else if (a === 'newpass'){
+      const {error} = await sb.auth.updateUser({password:pass}); if (error) throw error;
+      recovery = false; authMsg = ''; flash('🔑 Contraseña actualizada'); view = cur() ? 'home' : 'profiles';
+      history.replaceState(null, '', SITE()); sync();
+    }
+  } catch(e){ authErr = esError(e); }
+  authBusy = false; render();
+}
+
+/* ---------- selector tipo rueda (se desliza arriba y abajo) ---------- */
+const WH = 44;                       // alto de cada renglón de la rueda
+const wheelVals = {};
+const pad2 = n => String(n).padStart(2, '0');
+function wheel(id, values, sel, label = v => v){
+  let i = values.indexOf(sel); if (i < 0) i = values.reduce((b, v, k) => Math.abs(v - sel) < Math.abs(values[b] - sel) ? k : b, 0);
+  wheelVals[id] = values[i];
+  return `<div class="wheelbox"><div class="wheel" id="${id}" data-i="${i}"><div class="wpad"></div>${values.map((v, k) => `<div class="witem ${k === i ? 'on' : ''}" data-v="${v}">${label(v)}</div>`).join('')}<div class="wpad"></div></div></div>`;
+}
+function initWheels(){
+  document.querySelectorAll('.wheel').forEach(w => {
+    if (w._ok) return; w._ok = true;
+    const items = [...w.querySelectorAll('.witem')];
+    w.scrollTop = (+w.dataset.i) * WH;
+    let last = +w.dataset.i, t;
+    w.addEventListener('scroll', () => {
+      const i = Math.max(0, Math.min(items.length - 1, Math.round(w.scrollTop / WH)));
+      if (i !== last){ items[last] && items[last].classList.remove('on'); items[i].classList.add('on'); last = i; sfx('tick'); if (navigator.vibrate) navigator.vibrate(4); }
+      clearTimeout(t); t = setTimeout(() => { const v = +items[i].dataset.v; if (wheelVals[w.id] !== v){ wheelVals[w.id] = v; onWheel(w.id, v); } }, 90);
+    }, {passive:true});
+    w.addEventListener('click', e => { const it = e.target.closest('.witem'); if (it) w.scrollTo({top:items.indexOf(it) * WH, behavior:'smooth'}); });
+  });
+}
+function onWheel(id, v){
+  if (!modal) return;
+  if (modal.type === 'taskedit'){
+    const t = modal.t;
+    if (id === 'w-h') t.time = pad2(v) + ':' + t.time.split(':')[1];
+    if (id === 'w-m') t.time = t.time.split(':')[0] + ':' + pad2(v);
+    if (id === 'w-dur') t.minutes = v;
+    const el = document.getElementById('te-sum'); if (el) el.innerHTML = teSummary(t);
+  }
+  if (modal.type === 'adjust'){
+    modal.newMin = v;
+    const el = document.getElementById('adj-info'), p = cur(); if (el && p && p.run) el.innerHTML = adjInfo(p, v);
+  }
+}
+
+/* ---------- editor de tareas (papás) ---------- */
+const TASK_EMOJIS = ['🛏️','🚿','🛁','👕','🥣','🍽️','🍲','🍎','🥛','🪥','🧼','💧','📚','✏️','🎒','🧸','🧹','🗑️','🐶','🌱','🎹','⚽','🏃','📖','💤','🌙','🧴','👟','🧺','🙏'];
+const newTask = () => ({id:null, emoji:'⭐', name:'', time:'08:00', days:[1,2,3,4,5,6,7], minutes:10, weight:1, who:[]});
+const whoText = who => !who || !who.length ? 'Todos los hijos' : who.map(id => (findP(id) || {}).name).filter(Boolean).join(', ') || 'Todos los hijos';
+const teSummary = t => `⏰ <b>${t.time}</b> · ⏱️ <b>${t.minutes} min</b> · ${daysText(t.days)}`;
+function taskEditHTML(){
+  const t = modal.t, isNew = !t.id, [hh, mm] = t.time.split(':').map(Number);
+  return `<div class="mhead"><h2>${isNew ? '➕ Nueva tarea' : '✏️ Editar tarea'}</h2><button class="icon" data-a="te-back" aria-label="Cerrar">✖️</button></div>
+  <div class="tepreview"><span class="te">${t.emoji}</span><div><b>${esc(t.name) || 'Nombre de la tarea'}</b><br><small id="te-sum" class="muted">${teSummary(t)}</small></div></div>
+  ${modal.err ? `<p class="warn">${modal.err}</p>` : ''}
+  <div class="lbl">Nombre</div>
+  <input id="te-name" maxlength="30" placeholder="Ej. Bañarse, Leer 20 minutos…" value="${esc(t.name)}" style="width:100%">
+  <div class="lbl">Ícono</div>
+  <div class="emojis">${TASK_EMOJIS.map(e => `<button class="${t.emoji === e ? 'on' : ''}" data-a="te-emoji" data-id="${e}">${e}</button>`).join('')}</div>
+  <div class="lbl">⏰ ¿A qué hora? <small class="muted">desliza arriba o abajo</small></div>
+  <div class="wheels">${wheel('w-h', [...Array(24).keys()], hh, pad2)}<span class="colon">:</span>${wheel('w-m', [...Array(12).keys()].map(k => k*5), mm, pad2)}</div>
+  <div class="lbl">⏱️ ¿Cuánto tiempo tiene para hacerla?</div>
+  <div class="wheels">${wheel('w-dur', [...Array(120).keys()].map(k => k + 1), t.minutes, v => v + ' min')}</div>
+  <div class="lbl">📅 ¿Qué días?</div>
+  <div class="chips">${DAYS_LONG.map((n, i) => `<button class="chipb ${t.days.includes(i+1) ? 'on' : ''}" data-a="te-day" data-id="${i+1}" title="${n}">${DAYS_ES[i]}</button>`).join('')}</div>
+  <div class="chips small">${[['all','Todos'],['lv','Lun a Vie'],['fs','Fin de semana']].map(([k, n]) => `<button class="chipb" data-a="te-days" data-id="${k}">${n}</button>`).join('')}</div>
+  <div class="lbl">⭐ Importancia <small class="muted">(las más importantes valen más de los 100 puntos del día)</small></div>
+  <div class="chips">${[1,2,3].map(w => `<button class="chipb ${t.weight === w ? 'on' : ''}" data-a="te-w" data-id="${w}">${'★'.repeat(w)}</button>`).join('')}</div>
+  <div class="lbl">🧒 ¿Para quién?</div>
+  <div class="chips"><button class="chipb ${!t.who.length ? 'on' : ''}" data-a="te-who" data-id="all">Todos</button>${profiles().map(p => `<button class="chipb ${t.who.includes(p.id) ? 'on' : ''}" data-a="te-who" data-id="${p.id}">${avatarSVG(p.av, 22)} ${esc(p.name)}</button>`).join('')}</div>
+  <button class="btn ok big" style="margin-top:16px" data-a="te-save">💾 Guardar tarea</button>
+  ${isNew ? '' : `<button class="btn red small" style="width:100%;margin-top:10px" data-a="te-del">${armed === 'tedel' ? 'Toca otra vez para borrar la tarea' : '🗑️ Borrar tarea'}</button>`}`;
+}
+const adjInfo = (p, v) => { const el = now() - p.run.start, left = Math.max(60000, v*60000 - el); return `Nuevo tiempo total: <b>${v} min</b> · quedarán <b>${mmss(left)}</b>`; };
 
 /* ================= PANTALLAS ================= */
 function profilesHTML(){
@@ -331,7 +554,7 @@ function homeHTML(){
   const p = cur(), th = theme(p), lv = level(p), sh = shares(), X = xp(p);
   const next = LEVELS[lv], into = X - LEVELS[lv-1].xp;
   const myPend = pendingList().filter(x => x.p.id === p.id);
-  const done = tasks().filter(t => (status(p, t.id) || {}).s === 'ok').length;
+  const todays = tasksFor(todayStr(), p), done = todays.filter(t => (status(p, t.id) || {}).s === 'ok').length;
   const pts = dayPoints(p), n = dayN(), days = cycleDays();
   const full = days.filter(d => dayFull(p, d)).length;
   return `
@@ -357,12 +580,12 @@ function homeHTML(){
   <section class="card">
     <div class="row"><b>Puntos de hoy</b><b>${pts} / 100 ⭐</b></div>
     <div class="bar"><i style="width:${Math.max(0, Math.min(100, pts))}%"></i></div>
-    <small class="muted">${done}/${tasks().length} misiones aprobadas${myPend.length ? ` · ${myPend.reduce((a,x) => a + x.x.pts, 0)} ⭐ por aprobar` : ''}</small>
+    <small class="muted">${done}/${todays.length} misiones aprobadas${myPend.length ? ` · ${myPend.reduce((a,x) => a + x.x.pts, 0)} ⭐ por aprobar` : ''}</small>
   </section>
   <section class="card">
     <div class="row"><b>🔥 Racha de la semana</b><b>${full}/7</b></div>
-    <div class="week">${days.map(d => { const t = todayStr(), f = dayFull(p, d);
-      return `<div class="day ${f ? 'full' : ''} ${d === t ? 'today' : ''} ${d > t ? 'future' : ''}"><div class="dot">${f ? '🔥' : d > t ? '' : d === t ? '⏳' : '💤'}</div>${niceDate(d, {weekday:'narrow'}).toUpperCase()}<small style="font-size:10px">${parse(d).getDate()}</small></div>`; }).join('')}</div>
+    <div class="week">${days.map(d => { const t = todayStr(), f = dayFull(p, d), free = freeDay(p, d);
+      return `<div class="day ${f ? 'full' : ''} ${d === t ? 'today' : ''} ${d > t ? 'future' : ''}"><div class="dot">${f ? '🔥' : free ? '🌴' : d > t ? '' : d === t ? '⏳' : '💤'}</div>${niceDate(d, {weekday:'narrow'}).toUpperCase()}<small style="font-size:10px">${parse(d).getDate()}</small></div>`; }).join('')}</div>
     <small class="muted">${full === 7 ? '🏆 ¡Semana perfecta!' : `Semana del ${niceDate(cyc().start, {day:'numeric', month:'short'})} al ${niceDate(cycleEnd(), {day:'numeric', month:'short'})} · Racha: ${streak(p)} ${streak(p) === 1 ? 'día' : 'días'} seguidos`}</small>
   </section>
   <nav class="tabs">
@@ -379,17 +602,18 @@ function homeHTML(){
 }
 
 function missionsHTML(p, sh){
-  const np = nowPeriod();
-  if (!tasks().length) return `<div class="card">Aún no hay misiones. Pídele a un adulto que las agregue en 🔒 Papás.</div>`;
+  const all = tasksFor(todayStr(), p), nm = nowMin();
+  if (!all.length) return `<div class="card" style="text-align:center"><div style="font-size:48px">🌴</div><b>¡Hoy es día libre!</b><br><small class="muted">No hay misiones para hoy. Papá o mamá las pueden agregar en 🔒 Papás.</small></div>`;
   return PERIODS.map(per => {
-    const ts = tasks().filter(t => t.period === per.id); if (!ts.length) return '';
-    return `<h3 class="per">${per.emoji} ${per.name} ${per.id === np ? '<span class="now">¡Ahora!</span>' : ''}</h3>
+    const ts = all.filter(t => periodOf(t) === per.id); if (!ts.length) return '';
+    return `<h3 class="per">${per.emoji} ${per.name}</h3>
     <div class="tasks">${ts.map(t => { const st = status(p, t.id), s = st ? st.s : '';
+      const start = minOf(t.time), isNow = !s && nm >= start && nm < start + t.minutes + 15, late = !s && nm >= start + t.minutes + 15;
       const right = s === 'ok' ? `✅ +${st.pts}` : s === 'pending' ? '⏳ Por aprobar' : s === 'lost' ? `${theme(p).villain} ${st.pts}` : `▶️ ${sh[t.id]} ⭐`;
-      return `<div class="task ${s}">
+      return `<div class="task ${s} ${isNow ? 'isnow' : ''}">
         <button class="tmain" data-a="task" data-id="${t.id}">
           <span class="te">${t.emoji}</span>
-          <span class="tn"><span>${esc(t.name)}</span><small>⏱️ ${t.minutes} min · vale ${sh[t.id]} ⭐</small></span>
+          <span class="tn"><span>${esc(t.name)}</span><small><b class="tclock">${t.time}</b> · ⏱️ ${t.minutes} min${isNow ? ' · <b class="nowtxt">¡Es hora!</b>' : late ? ' · ⌛ tarde' : ''}</small></span>
           <span class="tc">${right}</span>
         </button>
         <button class="say" data-a="say" data-id="${t.id}" aria-label="Escuchar">🔊</button>
@@ -443,7 +667,7 @@ function editorHTML(){
 /* ---------- misión en curso: cronómetro + monstruo ---------- */
 function runHTML(p){
   const t = tasks().find(x => x.id === p.run.taskId), th = theme(p);
-  return `<div class="scene">
+  return `<div class="scene">${sceneBG(th)}
     <div class="mtitle"><span style="font-size:36px">${t.emoji}</span>${esc(t.name)}</div>
     <div class="clock" id="clock">${mmss(p.run.limit)}</div>
     <div class="muted">⏱️ Llevas <b id="elapsed">0:00</b> de <span id="limit">${mmss(p.run.limit)}</span></div>
@@ -500,12 +724,12 @@ function startFight(t, usedMs, limitMs){
 const bossScale = () => (1 + game.frac*1.3) * (1 - 0.65*game.hits/game.goal);
 function fightHTML(){
   const g = game, th = g.th;
-  if (g.phase === 'result'){ const r = g.res; return `<div class="scene" style="justify-content:center">
+  if (g.phase === 'result'){ const r = g.res; return `<div class="scene" style="justify-content:center">${sceneBG(th)}
     <div class="giant">${r.win ? '🏆' : '💨'}</div>
     <h2>${r.win ? '¡Venciste ' + vAl(th) + '!' : '¡' + vEl(th) + ' escapó, pero cumpliste tu misión!'}</h2>
     <div class="score">⏱️ Hiciste "${esc(g.t.name)}" en ${mmss(g.usedMs)} de ${mmss(g.limitMs)}<b>+${r.pts} ⭐</b>⏳ Pídele a papá o mamá que apruebe tu misión</div>
     <button class="btn ok big" data-a="g-exit">Continuar</button></div>`; }
-  return `<div class="scene">
+  return `<div class="scene">${sceneBG(th)}
     <div class="fhud" style="width:100%"><span class="chip" id="fclock">⏱️ 0:30</span><b>¡Derrota ${vAl(th)}!</b><span class="chip" id="fcount">0/${g.goal}</span></div>
     <div class="bossWrap"><div class="bossTop" id="boss2" style="transform:scale(${bossScale()})">${th.villain}</div></div>
     <div class="muted">Toca a sus ayudantes para ${th.art === 'la' ? 'hacerla pequeña' : 'hacerlo pequeño'}</div>
@@ -585,13 +809,16 @@ function modalHTML(){
       break;
     case 'adjust': {
       const p = cur(); if (!p || !p.run){ modal = null; return ''; }
-      const t = tasks().find(x => x.id === p.run.taskId), left = p.run.limit - (now() - p.run.start);
-      inner = `<div class="giant" style="font-size:60px">⏱️</div><h2>Ajustar tiempo</h2>
-        <p>${esc(t.name)} · tiempo total: <b>${mmss(p.run.limit)}</b> · quedan <b>${mmss(left)}</b></p>
-        <div class="adj">${[-5,-1,1,5].map(m => `<button class="btn ${m < 0 ? 'grey' : 'ok'} small" data-a="adj-run" data-id="${m}">${m > 0 ? '+' : '−'}${Math.abs(m)} min</button>`).join('')}</div>
-        <button class="btn small" style="width:100%" data-a="adj-save">Guardar ${Math.round(p.run.limit/60000)} min como tiempo fijo de "${esc(t.name)}"</button>
+      const t = tasks().find(x => x.id === p.run.taskId), v = modal.newMin || Math.round(p.run.limit/60000);
+      inner = `<div class="giant" style="font-size:54px">⏱️</div><h2>Ajustar tiempo</h2>
+        <p>${esc(t.name)} · lleva <b>${mmss(now() - p.run.start)}</b> de <b>${mmss(p.run.limit)}</b></p>
+        <div class="lbl">Desliza para elegir el tiempo total</div>
+        <div class="wheels">${wheel('w-adj', [...Array(180).keys()].map(k => k + 1), v, x => x + ' min')}</div>
+        <p id="adj-info" class="muted">${adjInfo(p, v)}</p>
+        <button class="btn ok big" data-a="adj-apply">Aplicar a esta misión</button>
+        <button class="btn small" style="width:100%;margin-top:8px" data-a="adj-save">Aplicar y guardar como tiempo fijo de "${esc(t.name)}"</button>
         ${modal.msg ? `<p class="good">${modal.msg}</p>` : ''}
-        <button class="link" data-a="close">Listo</button>`;
+        <button class="link" data-a="close">Cerrar</button>`;
       break;
     }
     case 'theme': {
@@ -609,13 +836,14 @@ function modalHTML(){
       break;
     }
     case 'parent': mid = false; inner = parentHTML(); break;
+    case 'taskedit': mid = false; inner = taskEditHTML(); break;
   }
   const still = modal.type === lastModalType ? 'still' : '';
   return `<div class="overlay ${mid ? 'mid' : ''} ${still}"><div class="modal ${mid ? 'center' : ''}">${inner}</div></div>`;
 }
 
 function parentHTML(){
-  const conf = k => armed === k, sh = shares(), pend = pendingList(), n = dayN(), c = D.cloud;
+  const conf = k => armed === k, pend = pendingList(), n = dayN();
   return `<div class="mhead"><h2>🔒 Panel de papás</h2><button class="icon" data-a="close">✖️</button></div>
   ${modal.msg ? `<p class="good">${modal.msg}</p>` : ''}
 
@@ -635,20 +863,12 @@ function parentHTML(){
     : `<p class="muted" style="font-size:13px">🔁 Podrán reiniciar la semana a partir del ${niceDate(cycleEnd(), {weekday:'long', day:'numeric', month:'short'})} (cada 7 días). Al reiniciar se conservan los niveles y el avatar.</p>`}
   ${S.cfg.history.length ? `<p class="muted" style="font-size:13px">Semanas anteriores: ${S.cfg.history.slice(0,4).map(h => `${niceDate(h.start, {day:'numeric', month:'short'})}–${niceDate(h.end, {day:'numeric', month:'short'})}`).join(' · ')}</p>` : ''}
 
-  <h4>⏱️ Misiones: tiempo e importancia (el día suma 100 ⭐)</h4>
-  <ul class="plist tlist">${tasks().map(t => `<li>
-    <div class="trow"><span>${t.emoji} <b>${esc(t.name)}</b> <small>· ${perName(t.period)} · ${sh[t.id]} ⭐</small></span><button class="del" data-a="del-task" data-id="${t.id}">🗑️</button></div>
-    <div class="trow">
-      <div class="stepper"><button data-a="tmin" data-id="${t.id}|-5">−5</button><button data-a="tmin" data-id="${t.id}|-1">−</button><b>⏱️ ${t.minutes} min</b><button data-a="tmin" data-id="${t.id}|1">+</button><button data-a="tmin" data-id="${t.id}|5">+5</button></div>
-      <select data-e="weight|${t.id}" title="Importancia">${[1,2,3].map(w => `<option value="${w}" ${t.weight == w ? 'selected' : ''}>${'★'.repeat(w)}</option>`).join('')}</select>
-    </div></li>`).join('')}</ul>
-  <div class="form">
-    <input id="nt-e" class="emo" placeholder="⭐" maxlength="4"><input id="nt-n" placeholder="Nueva misión" maxlength="30">
-    <select id="nt-p">${PERIODS.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}</select>
-    <input id="nt-m" class="num" type="number" min="1" max="180" value="10" title="Minutos">
-    <select id="nt-w"><option value="1">★</option><option value="2">★★</option><option value="3">★★★</option></select>
-    <button class="btn small" data-a="add-task">Agregar</button>
-  </div>
+  <h4>📋 Tareas y horarios (cada día suma 100 ⭐ por hijo)</h4>
+  <p class="muted" style="font-size:13px">Toca una tarea para cambiar su nombre, hora, días, tiempo o para quién es.</p>
+  <ul class="plist tlist">${tasks().slice().sort((a,b) => minOf(a.time) - minOf(b.time)).map(t => `<li class="tline" data-a="te-open" data-id="${t.id}">
+    <div class="trow"><span><b class="ttime">${t.time}</b> ${t.emoji} <b>${esc(t.name)}</b></span><span class="chip small">⏱️ ${t.minutes} min ✏️</span></div>
+    <small>${daysText(t.days)} · ${'★'.repeat(t.weight || 1)} · ${esc(whoText(t.who))}</small></li>`).join('')}</ul>
+  <button class="btn ok" style="width:100%;margin-top:8px" data-a="te-new">➕ Nueva tarea</button>
   <p class="muted" style="font-size:13px">Si se acaba el tiempo, el monstruo quita la mitad de los puntos de esa misión. Durante una misión también pueden ajustar el tiempo con "🔒 Papás: ajustar tiempo".</p>
 
   <h4>🎯 Metas semanales (máximo 700 ⭐ por semana)</h4>
@@ -661,16 +881,13 @@ function parentHTML(){
     <button class="btn small ok" data-a="pts" data-id="${p.id}|10">+10</button><button class="btn small grey" data-a="pts" data-id="${p.id}|-10">−10</button>
     <button class="del" data-a="del-prof" data-id="${p.id}">${conf('prof'+p.id) ? '¿Seguro? 🗑️' : '🗑️'}</button></li>`).join('') : '<li><span>Aún no hay héroes</span></li>'}</ul>
 
-  <h4>☁️ Nube (Supabase) — guarda el juego y los niveles</h4>
-  <p class="muted" style="font-size:13px">${syncText()}. Usen el mismo código y contraseña de familia en todos los celulares (el del niño y el de los papás).</p>
-  <div class="form cloudf">
-    <input id="cl-url" placeholder="URL del proyecto (https://xxxx.supabase.co)" value="${esc(c.url)}">
-    <input id="cl-key" placeholder="anon public key" value="${esc(c.key)}">
-    <input id="cl-code" placeholder="Código de familia (ej. torres)" value="${esc(c.code)}" autocapitalize="none">
-    <input id="cl-pass" type="password" placeholder="Contraseña de familia (mín. 6)" value="${esc(c.pass)}">
-    <button class="btn small ok" data-a="cloud-save">Conectar y sincronizar</button>
-    ${cloudOn() ? `<button class="btn small grey" data-a="cloud-now">Sincronizar ahora</button><button class="btn small grey" data-a="cloud-off">Desconectar este celular</button>` : ''}
-  </div>
+  <h4>👤 Cuenta de papá o mamá</h4>
+  ${!sb ? `<p class="muted" style="font-size:13px">Para crear cuentas y guardar en la nube falta conectar el servidor (Supabase). Pega aquí los datos de tu proyecto una sola vez (o ponlos en <code>config.js</code>).</p>
+    <div class="form cloudf"><input id="sv-url" placeholder="Project URL (https://xxxx.supabase.co)" value="${esc(D.server.url)}"><input id="sv-key" placeholder="anon public key" value="${esc(D.server.key)}"><button class="btn small ok" data-a="server-save">Guardar servidor</button></div>`
+  : authUser ? `<p class="good">✅ Sesión iniciada como <b>${esc(authUser.email)}</b></p><p class="muted sync" style="font-size:13px">${syncText()}</p>
+    <div class="form"><button class="btn small" data-a="cloud-now">☁️ Sincronizar ahora</button><button class="btn small grey" data-a="auth-change">🔑 Cambiar contraseña</button>
+    <button class="btn small grey" data-a="logout">${conf('logout') ? 'Toca otra vez para cerrar sesión' : '🚪 Cerrar sesión'}</button></div>`
+  : `<p class="muted" style="font-size:13px">Sin cuenta: el juego solo se guarda en este dispositivo.</p><button class="btn small ok" style="width:100%" data-a="go-auth">Iniciar sesión o crear cuenta</button>`}
 
   <h4>⚙️ Ajustes</h4>
   <button class="toggle" data-a="toggle-sound"><span>Sonidos (este celular)</span><span>${D.sound ? '✅' : '⬜'}</span></button>
@@ -684,9 +901,11 @@ function render(){
   const app = document.getElementById('app');
   if (view === 'home' && !cur()) view = 'profiles';
   const p = view === 'home' ? cur() : null;
-  applyTheme(editor ? (THEMES[editor.theme] || THEMES.monstruos) : theme(p));
+  const thNow = editor ? (THEMES[editor.theme] || THEMES.monstruos) : theme(p);
+  applyTheme(thNow); paintBG(thNow);
   if (game){ app.innerHTML = fightHTML(); return; }
   if (editor){ app.innerHTML = editorHTML(); return; }
+  if (view === 'auth' || needAuth()){ app.innerHTML = authHTML(); return; }
   if (!modal && queued.length) modal = queued.shift();
   if (modal && modal.type === 'levelup' && !modal.played){ modal.played = 1; setTimeout(() => { sfx('lvl'); speak('¡Subiste de nivel!'); }, 200); }
   app.innerHTML = (p && p.run ? runHTML(p) : view === 'home' ? homeHTML() : profilesHTML()) + modalHTML();
@@ -694,6 +913,7 @@ function render(){
   keepAwake(!!(p && p.run));
   if (p && p.run) tickRun();
   if (modal && modal.type === 'pin'){ const i = document.getElementById('pin'); if (i) i.focus(); }
+  initWheels();
 }
 
 const val = id => (document.getElementById(id) || {}).value || '';
@@ -703,7 +923,7 @@ const findP = id => profiles().find(x => x.id === id);
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   const a = el.dataset.a, id = el.dataset.id;
-  if (!['del-prof','reset','run-cancel','reset-week'].includes(a)) armed = null;
+  if (!['del-prof','reset','run-cancel','reset-week','te-del','logout'].includes(a)) armed = null;
   const p = cur();
   switch (a){
     case 'pick-profile': D.current = id; saveDevice(); view = 'home'; tab = 'misiones'; break;
@@ -750,16 +970,12 @@ document.addEventListener('click', e => {
       if (armed !== 'cancel'){ armed = 'cancel'; break; }
       armed = null; p.run = null; touchP(p); save(); break;
     case 'adjust': modal = {type:'pin', next:'adjust'}; break;
-    case 'adj-run': {
-      if (!p.run) break;
-      const m = +id, elapsed = now() - p.run.start;
-      p.run.limit = Math.max(elapsed + 60000, p.run.limit + m*60000); touchP(p); save();
-      modal.msg = `Tiempo ${m > 0 ? 'aumentado' : 'reducido'} ✅`; break;
-    }
-    case 'adj-save': {
-      if (!p.run) break;
-      const t = tasks().find(x => x.id === p.run.taskId); t.minutes = Math.max(1, Math.round(p.run.limit/60000)); touchCfg(); save();
-      modal.msg = `"${t.name}" ahora dura ${t.minutes} min ✅`; break;
+    case 'adj-apply': case 'adj-save': {
+      if (!p || !p.run) break;
+      const v = wheelVals['w-adj'] || Math.round(p.run.limit/60000), el = now() - p.run.start;
+      p.run.limit = Math.max(el + 60000, v*60000); touchP(p);
+      if (a === 'adj-save'){ const t = tasks().find(x => x.id === p.run.taskId); if (t){ t.minutes = v; touchCfg(); } }
+      save(); modal.newMin = v; modal.msg = a === 'adj-save' ? `Listo: ${v} min, guardado como tiempo fijo ✅` : `Listo: ahora son ${v} min ✅`; sfx('ok'); break;
     }
     case 'say': { const t = tasks().find(k => k.id === id); if (t) speak(t.name + '. Tienes ' + t.minutes + ' minutos', true); return; }
     case 'g-exit': game = null; break;
@@ -781,17 +997,25 @@ document.addEventListener('click', e => {
       if (!canReset()) break;
       if (armed !== 'week'){ armed = 'week'; break; }
       armed = null; resetCycle(); save(); modal.msg = `Nueva semana: ${niceDate(cyc().start, {day:'numeric', month:'short'})} – ${niceDate(cycleEnd(), {day:'numeric', month:'short'})} ✅`; break;
-    case 'tmin': {
-      const [tid, m] = id.split('|'), t = tasks().find(x => x.id === tid); if (!t) break;
-      t.minutes = Math.max(1, Math.min(180, t.minutes + +m)); touchCfg(); save(); modal.msg = null; break;
+    case 'te-new': modal = {type:'taskedit', t:newTask()}; break;
+    case 'te-open': { const t = tasks().find(x => x.id === id); if (t) modal = {type:'taskedit', t:clone(t)}; break; }
+    case 'te-back': modal = {type:'parent'}; break;
+    case 'te-emoji': modal.t.emoji = id; sfx('pop'); break;
+    case 'te-day': { const d = +id, ds = modal.t.days; modal.t.days = ds.includes(d) ? ds.filter(x => x !== d) : [...ds, d].sort(); break; }
+    case 'te-days': modal.t.days = id === 'all' ? [1,2,3,4,5,6,7] : id === 'lv' ? [1,2,3,4,5] : [6,7]; break;
+    case 'te-w': modal.t.weight = +id; break;
+    case 'te-who': { const w = modal.t.who; modal.t.who = id === 'all' ? [] : w.includes(id) ? w.filter(x => x !== id) : [...w, id]; break; }
+    case 'te-save': {
+      const t = modal.t; t.name = (t.name || '').trim();
+      if (!t.name){ modal.err = 'Escribe el nombre de la tarea.'; break; }
+      if (!t.days.length){ modal.err = 'Elige al menos un día.'; break; }
+      if (t.id){ const i = tasks().findIndex(x => x.id === t.id); if (i >= 0) S.cfg.tasks[i] = t; }
+      else { t.id = uid(); tasks().push(t); }
+      touchCfg(); save(); sfx('ok'); modal = {type:'parent', msg:`"${t.name}" guardada: ${t.time}, ${daysText(t.days).toLowerCase()}, ${t.minutes} min ✅`}; break;
     }
-    case 'add-task': {
-      const n = val('nt-n').trim(); if (!n) return;
-      tasks().push({id:uid(), emoji:val('nt-e').trim() || '⭐', name:n, period:val('nt-p') || 'manana',
-        minutes:Math.max(1, Math.min(180, parseInt(val('nt-m')) || 10)), weight:parseInt(val('nt-w')) || 1});
-      touchCfg(); modal.msg = 'Misión agregada ✅ (los 100 ⭐ se repartieron de nuevo)'; save(); break;
-    }
-    case 'del-task': S.cfg.tasks = tasks().filter(t => t.id !== id); touchCfg(); save(); break;
+    case 'te-del':
+      if (armed !== 'tedel'){ armed = 'tedel'; break; }
+      armed = null; S.cfg.tasks = tasks().filter(t => t.id !== modal.t.id); touchCfg(); save(); modal = {type:'parent', msg:'Tarea borrada'}; break;
     case 'add-rew': {
       const n = val('nr-n').trim(); if (!n) return;
       S.cfg.rewards.push({id:uid(), emoji:val('nr-e').trim() || '🎁', name:n, cost:Math.max(1, Math.min(700, parseInt(val('nr-c')) || 400))});
@@ -805,15 +1029,20 @@ document.addEventListener('click', e => {
     case 'toggle-sound': D.sound = !D.sound; saveDevice(); break;
     case 'toggle-voice': D.voice = !D.voice; saveDevice(); break;
     case 'set-pin': { const np = val('new-pin').trim(); modal.msg = np.length >= 4 ? (S.cfg.pin = np, touchCfg(), save(), 'PIN actualizado ✅') : 'El PIN debe tener al menos 4 números'; break; }
-    case 'cloud-save': {
-      const c = {url:val('cl-url').trim(), key:val('cl-key').trim(), code:val('cl-code').trim().toLowerCase(), pass:val('cl-pass')};
-      if (!/^https:\/\/.+/.test(c.url) || !c.key || c.code.length < 3 || c.pass.length < 6){ modal.msg = '⚠️ Revisen: URL https, anon key, código (mín. 3) y contraseña (mín. 6)'; break; }
-      D.cloud = c; saveDevice(); modal.msg = 'Conectando…'; render();
-      sync(true).then(() => { if (modal && modal.type === 'parent'){ modal.msg = syncMsg || '☁️ ¡Conectado! El juego se guarda en la nube'; render(); } });
-      return;
-    }
     case 'cloud-now': sync(true); return;
-    case 'cloud-off': D.cloud = {url:D.cloud.url, key:D.cloud.key, code:'', pass:''}; saveDevice(); modal.msg = 'Este celular ya no sincroniza'; break;
+    case 'go-auth': modal = null; view = 'auth'; authMode = 'login'; authErr = ''; authMsg = ''; break;
+    case 'auth-change': modal = null; view = 'auth'; authMode = 'newpass'; authErr = ''; authMsg = ''; break;
+    case 'auth-mode': authMode = id; authErr = ''; if (id !== 'login') authMsg = ''; break;
+    case 'auth-login': case 'auth-signup': case 'auth-forgot': case 'auth-newpass': case 'auth-resend': authAction(a.slice(5)); return;
+    case 'auth-skip': D.skipAuth = true; saveDevice(); view = cur() ? 'home' : 'profiles'; break;
+    case 'logout':
+      if (armed !== 'logout'){ armed = 'logout'; break; }
+      armed = null; sb.auth.signOut().catch(() => {}); authUser = null; D.skipAuth = false; saveDevice(); modal = null; view = 'auth'; authMode = 'login'; break;
+    case 'server-save': {
+      const url = val('sv-url').trim(), key = val('sv-key').trim();
+      if (!/^https:\/\/.+/.test(url) || key.length < 20){ modal.msg = '⚠️ Revisa la URL (https://…) y la anon key'; break; }
+      D.server = {url, key}; saveDevice(); initAuth(); modal = null; view = 'auth'; authMode = 'signup'; break;
+    }
     case 'reset':
       if (armed !== 'reset'){ armed = 'reset'; break; }
       armed = null; S = defaults(); touchCfg(); D.current = null; saveDevice(); view = 'profiles'; modal = null; save(); break;
@@ -821,7 +1050,11 @@ document.addEventListener('click', e => {
   render();
 });
 
-document.addEventListener('input', e => { if (e.target.id === 'ed-name' && editor) editor.name = e.target.value; });
+document.addEventListener('input', e => {
+  if (e.target.id === 'ed-name' && editor) editor.name = e.target.value;
+  if (e.target.id === 'te-name' && modal && modal.type === 'taskedit') modal.t.name = e.target.value;
+  if (e.target.id === 'au-email') authEmail = e.target.value.trim();
+});
 document.addEventListener('change', e => {
   const k = e.target.dataset && e.target.dataset.e; if (!k) return;
   const [field, id] = k.split('|'), t = tasks().find(x => x.id === id); if (!t) return;
@@ -829,6 +1062,7 @@ document.addEventListener('change', e => {
   modal.msg = 'Cambios guardados ✅'; save(); render();
 });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (view === 'auth' || needAuth()) && !authBusy){ const b = document.querySelector('.authcard .btn.big'); if (b) b.click(); return; }
   if (e.key === 'Enter' && modal && modal.type === 'pin'){ modal = val('pin') === S.cfg.pin ? {type:modal.next || 'parent'} : {type:'pin', next:modal.next, err:true}; render(); }
 });
 
@@ -840,5 +1074,5 @@ setInterval(() => { if (!document.hidden) sync(); }, 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ sync(); if (!modal && !game && !editor) render(); } });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+initAuth();
 render();
-sync();

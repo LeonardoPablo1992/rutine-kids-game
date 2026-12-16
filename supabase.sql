@@ -1,76 +1,41 @@
 -- =====================================================================
--- Runki — base de datos en Supabase
--- Cómo usarlo: Supabase → tu proyecto → SQL Editor → New query → pega todo esto → Run.
+-- Runki — base de datos en Supabase (cuentas de papás con correo)
+-- Cómo usarlo: Supabase → tu proyecto → SQL Editor → New query → pega todo → Run.
 --
--- Cada familia guarda su juego (misiones, niveles, avatares, semanas) en una fila.
--- La tabla NO se puede leer directamente con la anon key: solo a través de las dos
--- funciones de abajo, que piden el código y la contraseña de la familia.
+-- Cada cuenta (papá o mamá) guarda el juego de su familia en UNA fila.
+-- Con RLS, cada usuario solo puede leer y escribir SU fila.
 -- =====================================================================
 
-create extension if not exists pgcrypto with schema extensions;
-
-create table if not exists public.familias (
-  codigo      text primary key,
-  clave_hash  text not null,
-  data        jsonb not null default '{}'::jsonb,
-  creada      timestamptz not null default now(),
-  actualizada timestamptz not null default now()
+create table if not exists public.runki_juegos (
+  user_id    uuid primary key references auth.users (id) on delete cascade default auth.uid(),
+  data       jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now(),
+  constraint runki_data_tamano check (pg_column_size(data) < 2000000)
 );
 
-alter table public.familias enable row level security;
--- Sin políticas: nadie puede hacer select/insert/update directo con la anon key.
-revoke all on table public.familias from anon, authenticated;
+alter table public.runki_juegos enable row level security;
 
--- Leer el juego de una familia (devuelve null si la familia aún no existe)
-create or replace function public.cargar_familia(p_codigo text, p_clave text)
-returns jsonb
-language plpgsql
-security definer
-set search_path = public, extensions
-as $$
-declare r public.familias;
-begin
-  select * into r from public.familias where codigo = lower(trim(p_codigo));
-  if not found then
-    return null;
-  end if;
-  if r.clave_hash <> crypt(p_clave, r.clave_hash) then
-    raise exception 'Contraseña de familia incorrecta';
-  end if;
-  return jsonb_build_object('data', r.data, 'actualizada', r.actualizada);
-end;
-$$;
+drop policy if exists "leer mi juego" on public.runki_juegos;
+drop policy if exists "crear mi juego" on public.runki_juegos;
+drop policy if exists "actualizar mi juego" on public.runki_juegos;
+drop policy if exists "borrar mi juego" on public.runki_juegos;
 
--- Guardar el juego (la primera vez crea la familia con esa contraseña)
-create or replace function public.guardar_familia(p_codigo text, p_clave text, p_data jsonb)
-returns timestamptz
-language plpgsql
-security definer
-set search_path = public, extensions
-as $$
-declare r public.familias; t timestamptz := now();
-begin
-  if length(trim(p_codigo)) < 3 or length(p_clave) < 6 then
-    raise exception 'Código (mín. 3) o contraseña (mín. 6) demasiado cortos';
-  end if;
-  if pg_column_size(p_data) > 2000000 then
-    raise exception 'Datos demasiado grandes';
-  end if;
-  select * into r from public.familias where codigo = lower(trim(p_codigo)) for update;
-  if not found then
-    insert into public.familias (codigo, clave_hash, data, actualizada)
-    values (lower(trim(p_codigo)), crypt(p_clave, gen_salt('bf')), p_data, t);
-  else
-    if r.clave_hash <> crypt(p_clave, r.clave_hash) then
-      raise exception 'Contraseña de familia incorrecta';
-    end if;
-    update public.familias set data = p_data, actualizada = t where codigo = r.codigo;
-  end if;
-  return t;
-end;
-$$;
+create policy "leer mi juego" on public.runki_juegos
+  for select to authenticated using ((select auth.uid()) = user_id);
+create policy "crear mi juego" on public.runki_juegos
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "actualizar mi juego" on public.runki_juegos
+  for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "borrar mi juego" on public.runki_juegos
+  for delete to authenticated using ((select auth.uid()) = user_id);
 
-revoke all on function public.cargar_familia(text, text) from public;
-revoke all on function public.guardar_familia(text, text, jsonb) from public;
-grant execute on function public.cargar_familia(text, text) to anon, authenticated;
-grant execute on function public.guardar_familia(text, text, jsonb) to anon, authenticated;
+revoke all on table public.runki_juegos from anon;
+grant select, insert, update, delete on table public.runki_juegos to authenticated;
+
+-- ---------------------------------------------------------------------
+-- (Opcional) Limpieza de la versión anterior con "código de familia".
+-- Descomenta estas líneas solo si ya no las usas:
+-- drop function if exists public.cargar_familia(text, text);
+-- drop function if exists public.guardar_familia(text, text, jsonb);
+-- drop table if exists public.familias;
+-- ---------------------------------------------------------------------

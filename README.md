@@ -14,7 +14,10 @@ Juego para que los niños cumplan sus rutinas diarias (bañarse, comer, lavarse 
 - **7 niveles:** Novato, Aprendiz, Explorador, Valiente, Campeón, Súper héroe y Leyenda.
 - **Semana de 7 días con fecha:** racha diaria, cofre semanal (máx. 700 ⭐) y premio que deciden los papás. A partir del día 7 se puede reiniciar la semana (los niveles se conservan).
 - **Los papás ajustan el tiempo** en el panel (−5 / −1 / +1 / +5 min) o durante una misión en curso ("🔒 Papás: ajustar tiempo").
-- **Guardado en Supabase** para usar el mismo juego en varios celulares (el del niño y el de los papás).
+- **Cuenta de papá o mamá** con correo, contraseña y verificación por correo (Supabase Auth). Se puede recuperar la contraseña.
+- **Tareas con horario:** los papás crean tareas con hora, días de la semana, tiempo, importancia y para qué hijo.
+- **Selector tipo rueda** (se desliza arriba y abajo) para la hora, los minutos y el tiempo de cada misión.
+- **Gráficos vectoriales** (nítidos en cualquier resolución): avatar con sombreado 3D, paisajes animados por mundo y tipografía de juego (Fredoka, licencia OFL).
 
 ## Ponerlo en la pantalla de inicio del iPhone
 1. Abre el enlace en **Safari** (en iPhone tiene que ser Safari).
@@ -22,14 +25,19 @@ Juego para que los niños cumplan sus rutinas diarias (bañarse, comer, lavarse 
 3. Elige **Agregar a pantalla de inicio** → **Agregar**.
 4. Ábrelo desde el ícono: se ve como una app a pantalla completa y funciona sin internet.
 
-## Conectar Supabase (una sola vez)
+## Cuentas de papás y nube (Supabase) — una sola vez
 1. Crea un proyecto gratis en https://supabase.com.
-2. En el proyecto: **SQL Editor → New query**, pega el contenido de [`supabase.sql`](supabase.sql) y presiona **Run**.
-3. En **Project Settings → API** copia la **Project URL** y la **anon public key**.
-4. En el juego: **🔒 Papás → ☁️ Nube**, pega la URL y la key, elige un **código de familia** (ej. `torres`) y una **contraseña de familia** (mín. 6), y toca **Conectar**.
-5. En cada celular de la familia usa el mismo código y contraseña.
+2. **SQL Editor → New query**: pega el contenido de [`supabase.sql`](supabase.sql) y presiona **Run**.
+3. **Authentication → URL Configuration**:
+   - **Site URL:** `https://leonardopablo1992.github.io/rutine-kids-game/`
+   - **Redirect URLs:** agrega la misma dirección.
+4. **Authentication → Sign In / Providers → Email**: deja activado **Confirm email** (así se verifica el correo).
+5. **Project Settings → API**: copia la **Project URL** y la **anon public key** y pégalas en [`config.js`](config.js).
+6. En el juego: **Crear cuenta nueva** → llega un correo → toca el enlace → regresa e **inicia sesión**. Con la misma cuenta se abre el juego en cualquier celular, tablet o computadora.
 
-Opcional: pon la URL y la anon key en [`config.js`](config.js) para que ya vengan llenas en todos los celulares (la anon key es pública por diseño; los datos se protegen con el código y la contraseña de la familia).
+> En iPhone, la app instalada en la pantalla de inicio guarda su sesión aparte de Safari: después de confirmar el correo, abre la app e inicia sesión ahí.
+
+Opcional: en **Authentication → Emails** puedes traducir al español los correos de confirmación y de recuperar contraseña.
 
 ## Estructura
 | Archivo | Qué hace |
@@ -37,8 +45,10 @@ Opcional: pon la URL y la anon key en [`config.js`](config.js) para que ya venga
 | `index.html` | Página principal y ajustes de app para iPhone |
 | `app.js` | Toda la lógica del juego |
 | `styles.css` | Estilos |
-| `config.js` | URL y anon key de Supabase (opcional) |
-| `supabase.sql` | Tabla y funciones de la base de datos |
+| `config.js` | URL y anon key de Supabase |
+| `vendor/supabase.js` | Cliente oficial de Supabase (v2) |
+| `fonts/` | Tipografía Fredoka |
+| `supabase.sql` | Tabla `runki_juegos` con reglas RLS por cuenta |
 | `manifest.webmanifest`, `sw.js`, `icons/` | App instalable y funcionamiento sin internet |
 
 ## Hacer cambios gastando pocos créditos

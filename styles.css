@@ -179,3 +179,77 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .logo span:nth-child(1){--c:#E03131}.logo span:nth-child(2){--c:#F76707}.logo span:nth-child(3){--c:#FAB005}
 .logo span:nth-child(4){--c:#40C057}.logo span:nth-child(5){--c:#1C7ED6}.logo span:nth-child(6){--c:#7048E8}.logo span:nth-child(7){--c:#E64980}
 @keyframes logoHop{0%,80%,100%{translate:0 0}90%{translate:0 -6px}}
+
+/* =================== v5: tipografía de videojuego =================== */
+@font-face{font-family:'Fredoka';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/fredoka-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Fredoka';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/fredoka-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Fredoka';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/fredoka-latin-700-normal.woff2) format('woff2')}
+html,body,button,input,select{font-family:'Fredoka',ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+#app{position:relative;z-index:1}
+
+/* =================== v5: fondos vectoriales animados =================== */
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+#bg .land,.scenebg .land{position:absolute;left:0;right:0;bottom:0;width:100%;height:34vh}
+.scenebg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.scene>*:not(.scenebg){position:relative;z-index:1}
+.pt{position:absolute;bottom:-40px;opacity:.55;animation:floatUp linear infinite;will-change:transform;filter:drop-shadow(0 2px 2px rgba(0,0,0,.12))}
+@keyframes floatUp{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(14px,-28vh) rotate(20deg)}50%{transform:translate(-10px,-56vh) rotate(-10deg)}75%{transform:translate(12px,-84vh) rotate(15deg)}100%{transform:translate(0,-118vh) rotate(0);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pt{animation:none;display:none}}
+
+/* =================== v5: brillo tipo videojuego =================== */
+.btn{position:relative;overflow:hidden;text-shadow:0 1px 0 rgba(0,0,0,.18)}
+.btn::after{content:'';position:absolute;left:0;right:0;top:0;height:52%;border-radius:inherit;background:linear-gradient(rgba(255,255,255,.34),rgba(255,255,255,.06));pointer-events:none}
+.btn.grey::after{opacity:.6}
+.card{border:1px solid rgba(255,255,255,.7)}
+.hero{position:relative;overflow:hidden}
+.hero::after{content:'';position:absolute;top:-50%;left:-60%;width:40%;height:200%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);transform:rotate(20deg);animation:sweep 5s ease-in-out infinite}
+@keyframes sweep{0%,70%{left:-60%}100%{left:130%}}
+.te,.re,.bigE,.giant{filter:drop-shadow(0 3px 2px rgba(0,0,0,.18))}
+.boss,.bossTop{filter:drop-shadow(0 10px 8px rgba(0,0,0,.32))}
+.bossTop{animation:bossIdle 1.6s ease-in-out infinite}
+@keyframes bossIdle{50%{translate:0 -8px}}
+.clock{text-shadow:0 4px 0 rgba(0,0,0,.08)}
+.logo span{background-image:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 55%)}
+.tgt{filter:drop-shadow(0 5px 4px rgba(0,0,0,.28))}
+
+/* =================== v5: cuenta de papás =================== */
+.authcard{max-width:440px;margin:6px auto 10px;display:flex;flex-direction:column;gap:10px}
+.authcard input{width:100%;font-size:18px;padding:13px 14px}
+.authcard .link{align-self:center}
+.or{text-align:center;color:var(--muted);font-weight:700;font-size:14px;margin-top:6px}
+.center{text-align:center}
+.btn:disabled{opacity:.6}
+
+/* =================== v5: tareas con horario =================== */
+.tmain .ttime,.tline .ttime{font-variant-numeric:tabular-nums;font-weight:700;color:var(--pri);background:#F3EFFF;border-radius:10px;padding:4px 7px;font-size:14px}
+.task.isnow .tmain{box-shadow:0 5px 0 var(--pri),0 0 0 3px var(--pri)}
+.nowtxt{color:var(--pink)}
+.tline{cursor:pointer}
+.tline small{color:var(--muted)}
+.chip.small{font-size:12px;padding:4px 8px}
+.tepreview{display:flex;align-items:center;gap:12px;background:#FAF8FF;border-radius:16px;padding:10px 12px;margin:6px 0}
+.tepreview .te{font-size:40px}
+.emojis{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.emojis button{font-size:24px;padding:6px 0;border-radius:12px;background:#FAF8FF;border:3px solid transparent}
+.emojis button.on{border-color:var(--pri);background:#EFE9FF}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.chipb{padding:9px 13px;border-radius:12px;background:#FAF8FF;border:2px solid var(--line);font-weight:700;display:inline-flex;align-items:center;gap:6px;min-width:44px;justify-content:center}
+.chipb.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.chips.small .chipb{padding:6px 10px;font-size:13px}
+
+/* =================== v5: selector tipo rueda =================== */
+.wheels{display:flex;align-items:center;gap:8px}
+.colon{font-size:30px;font-weight:700}
+.wheelbox{position:relative;flex:1;height:176px;overflow:hidden;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 2px var(--line)}
+.wheelbox::before{content:'';position:absolute;left:6px;right:6px;top:66px;height:44px;border-radius:12px;background:rgba(112,72,232,.1);border:2px solid var(--pri);pointer-events:none}
+.wheelbox::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#fff,rgba(255,255,255,0) 36%,rgba(255,255,255,0) 64%,#fff)}
+.wheel{height:100%;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+.wheel::-webkit-scrollbar{display:none}
+.wpad{height:66px}
+.witem{height:44px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:600;color:#B4AECB;scroll-snap-align:center;transition:font-size .12s,color .12s;font-variant-numeric:tabular-nums;cursor:pointer}
+.witem.on{color:var(--ink);font-size:28px;font-weight:700}
+.tclock{color:var(--pri);font-variant-numeric:tabular-nums}
+#bg{opacity:.7}
+.tn span{line-height:1.15}
+.adjbtn{background:rgba(255,255,255,.85);border-radius:12px;padding:8px 12px;color:var(--ink);box-shadow:0 2px 0 rgba(0,0,0,.08)}
