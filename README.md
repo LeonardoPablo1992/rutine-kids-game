@@ -16,6 +16,10 @@ Nube: proyecto de Supabase **runix** (`noytllrmdnstmnsoimfs`), tabla `runix_jueg
 - **100 monedas por día**, repartidos según la importancia (★ a ★★★) de cada misión.
 - **Aprobación de papá o mamá:** los puntos solo cuentan cuando un adulto aprueba la misión (PIN, al inicio `1234`).
 - **4 niveles con medallas:** 🥉 Bronce, 🥈 Plata, 🥇 Oro y 💎 Platino. Se sube un nivel cada semana en la que el niño junta el máximo de monedas (100 por cada día con tareas).
+- **Poderes y transformaciones** (gratis, solo se ganan subiendo de nivel):
+  - 2 poderes al empezar y 2 más en cada nivel: 🥉 Escudo y Tenis turbo · 🥈 Rayo congelador e Imán · 🥇 Jetpack y Burbuja encogedora · 💎 Súper rayo y Dragoncito.
+  - En cada misión se usa cada poder una vez; son para divertirse y no cambian las monedas.
+  - Transformaciones: 🥈 Robot · 🥇 Súper héroe · 💎 Guerrero de cristal. Se eligen en "Mis poderes" o en el editor de avatar.
 - **Notificaciones push** (iPhone con iOS 16.4+, abriendo Runix desde la pantalla de inicio):
   - Niño: aviso a la hora de cada tarea, "te quedan 2 min" y "se acabó el tiempo", y "misión aprobada".
   - Papás: misión terminada por aprobar, premio cambiado con monedas y fin de semana (día 7, 7 pm). Número en el ícono con lo pendiente.

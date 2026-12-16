@@ -149,6 +149,27 @@ const PRESETS = [
   {n:'Piloto', a:{skin:'#E0AC69', face:'guino', hair:'gorra', hairC:'#E03131', shirt:'#1C7ED6', print:'⭐', pants:'#212529', bottom:'pantalon', shoes:'#FAB005', extra:'none', extraC:'#E03131'}},
   {n:'Héroe', a:{skin:'#FFDBAC', face:'feliz', hair:'corto', hairC:'#F2C94C', shirt:'#E03131', print:'⭐', pants:'#1C7ED6', bottom:'pantalon', shoes:'#E03131', extra:'none', extraC:'#1C7ED6'}}
 ];
+/* Poderes (gadgets): 2 al empezar y 2 más en cada nivel. Gratis: solo se ganan subiendo de nivel.
+   En cada misión se puede usar cada poder una vez. Son para divertirse: no cambian las monedas. */
+const GADGETS = [
+  {id:'escudo',  l:1, i:'🛡️', n:'Escudo',            d:'Todo lo que te lancen rebota', ms:8000},
+  {id:'turbo',   l:1, i:'👟', n:'Tenis turbo',       d:'Corres tan rápido que el villano se queda atrás', ms:7000},
+  {id:'hielo',   l:2, i:'❄️', n:'Rayo congelador',   d:'Congela al villano: no puede lanzar nada', ms:8000},
+  {id:'iman',    l:2, i:'🧲', n:'Imán',              d:'Atrapa lo que te lanzan y lo vuelve brillitos', ms:8000},
+  {id:'jet',     l:3, i:'🚀', n:'Jetpack',           d:'Vuelas por encima de todo', ms:8000},
+  {id:'burbuja', l:3, i:'🫧', n:'Burbuja encogedora', d:'Encierra al villano y lo hace chiquito', ms:8000},
+  {id:'rayo',    l:4, i:'⚡', n:'Súper rayo',        d:'Un rayo de luz marea al villano', ms:7000},
+  {id:'mascota', l:4, i:'🐲', n:'Dragoncito',        d:'Tu mascota te acompaña y te cuida', ms:10000}
+];
+/* Transformaciones: una nueva en cada nivel desde Plata. También gratis. */
+const FORMS = [
+  {id:'',        l:1, i:'🧒', n:'Normal',             d:'Tu avatar de siempre'},
+  {id:'robot',   l:2, i:'🤖', n:'Robot',              d:'Armadura de metal con antena'},
+  {id:'heroe',   l:3, i:'🦸', n:'Súper héroe',        d:'Capa, antifaz y rayo en el pecho'},
+  {id:'cristal', l:4, i:'💎', n:'Guerrero de cristal', d:'Corona, alas y brillo de diamante'}
+];
+const gadgetsFor = lv => GADGETS.filter(g => g.l <= lv);
+const formOk = (f, lv) => { const F = FORMS.find(x => x.id === (f || '')); return F && F.l <= lv; };
 const PRAISE = ['¡Bien hecho!','¡Eres un héroe!','¡Súper!','¡Increíble!','¡Lo lograste!','¡Así se hace!'];
 
 /* ---------- utilidades ---------- */
@@ -330,6 +351,10 @@ function randomAvatar(lv){
 let svgSeq = 0;
 function avatarSVG(a, h = 120){
   a = a || defaultAvatar();
+  const form = a.form || '';
+  if (form === 'robot') a = {...a, skin:'#CED4DA', face:'robot', hair:'casco', hairC:'#868E96', shirt:'#495057', print:'⚙️', pants:'#343A40', bottom:'pantalon', shoes:'#212529', extra:'none'};
+  if (form === 'heroe') a = {...a, shirt:'#1C7ED6', print:'⚡', pants:'#1C7ED6', bottom:'pantalon', shoes:'#E03131', extra:'capa', extraC:'#E03131', face:['robot','lentes'].includes(a.face) ? 'valiente' : a.face};
+  if (form === 'cristal') a = {...a, shirt:'#74C0FC', print:'💎', pants:'#4DABF7', bottom:a.bottom === 'falda' || a.bottom === 'vestido' ? a.bottom : 'pantalon', shoes:'#E3FAFC', hair:'corona', extra:'alas', face:a.face === 'robot' ? 'feliz' : a.face};
   const s = a.skin, dk = 'rgba(0,0,0,.2)', sw = 'stroke="'+dk+'" stroke-width="1.5"', ec = a.extraC, hc = a.hairC;
   let back = '', front = '', face = '', hairF = '';
   const bt = a.bottom || 'pantalon', legC = bt === 'pantalon' ? a.pants : s;
@@ -368,6 +393,9 @@ function avatarSVG(a, h = 120){
     case 'cuernos': hairF = `<path d="M34 17 L29 0 L41 12 Z M66 17 L71 0 L59 12 Z" fill="#FFF3BF" stroke="#E8590C" stroke-width="1.5"/>`; break;
     case 'corona': hairF = `<path d="M32 17 L32 3 L41 10 L50 0 L59 10 L68 3 L68 17 Z" fill="#FAB005" stroke="#E67700" stroke-width="1.5"/>`; break;
   }
+  if (form === 'robot'){ hairF += `<path d="M50 5 V1" stroke="#495057" stroke-width="2.5"/><circle cx="50" cy="2.5" r="2.6" fill="#FF4D9D"/>`; front += `<circle cx="20.5" cy="70" r="2" fill="#868E96"/><circle cx="79.5" cy="70" r="2" fill="#868E96"/><rect x="40" y="56" width="20" height="5" rx="2.5" fill="#22D3EE" opacity=".9"/>`; }
+  if (form === 'heroe') face = `<rect x="34" y="24" width="32" height="11" rx="5.5" fill="#E03131" stroke="rgba(0,0,0,.25)" stroke-width="1.2"/><circle cx="42" cy="29.5" r="3.6" fill="#fff"/><circle cx="58" cy="29.5" r="3.6" fill="#fff"/><circle cx="42" cy="30" r="2.2" fill="#222"/><circle cx="58" cy="30" r="2.2" fill="#222"/><path d="M42 39 Q50 46 58 39" stroke="#222" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  if (form === 'cristal') back = `<ellipse cx="50" cy="66" rx="49" ry="62" fill="#A5D8FF" opacity=".35"/><text x="10" y="22" font-size="11">✨</text><text x="84" y="46" font-size="10">✨</text>` + back;
   const gid = 'rk' + (++svgSeq), L = `fill="url(#${gid})"`;
   // luz de arriba y sombra abajo en cada bloque: se ve como un muñeco 3D, nítido en cualquier resolución (es vectorial)
   const shade = (x, y, w, hh, rx = 3) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="${rx}" ${L}/>`;
@@ -821,6 +849,7 @@ function homeHTML(){
       <div class="lvdots">${LEVELS.map((L, i) => `<span class="${i < lv ? 'on' : ''}" title="${L.n}">${L.icon}</span>`).join('')}</div>
     </div>
   </section>
+  ${powersCardHTML(p, lv)}
   <section class="card">
     <div class="row"><b>Monedas de hoy</b><b>${pts} / 100 ${COIN}</b></div>
     <div class="bar"><i style="width:${Math.max(0, Math.min(100, pts))}%"></i></div>
@@ -896,10 +925,21 @@ function chestHTML(p){
   ${got.length ? `<h3 class="per">📜 Premios recibidos</h3>${got.map(e => `<div class="tier got"><span class="re">${e.x.emoji}</span><div><b>${esc(e.x.name)}</b><br><small class="muted">${niceDate(e.x.date || e.d, {day:'numeric', month:'short'})} · usó ${e.x.cost} ${COIN}</small></div></div>`).join('')}` : ''}`;
 }
 
+function powersCardHTML(p, lv){
+  const f = (p.av && p.av.form) || '';
+  return `<section class="card powers">
+    <div class="row"><b>⚡ Mis poderes</b><small class="muted">${gadgetsFor(lv).length} de ${GADGETS.length} · gratis al subir de nivel</small></div>
+    <div class="pwgrid">${GADGETS.map(g => `<div class="pwi ${g.l > lv ? 'lock' : ''}" title="${g.d}"><span>${g.l > lv ? '🔒' : g.i}</span><small>${g.l > lv ? medal(g.l).icon + ' ' + medal(g.l).n : g.n}</small></div>`).join('')}</div>
+    <div class="lbl" style="margin-top:10px">🦾 Transformarme</div>
+    <div class="formrow">${FORMS.map(F => `<button class="fbtn ${f === F.id ? 'on' : ''} ${F.l > lv ? 'lock' : ''}" data-a="form" data-id="${F.id}">${F.l > lv ? `<span class="lk">🔒</span>` : avatarSVG({...p.av, form:F.id}, 54)}<small>${F.l > lv ? medal(F.l).icon + ' ' + medal(F.l).n : F.n}</small></button>`).join('')}</div>
+    <small class="muted">Úsalos en cada misión: toca un poder mientras corres.</small>
+  </section>`;
+}
+
 /* ---------- editor de avatar ---------- */
 function editorHTML(){
   const e = editor, a = e.a, lv = e.pid ? level(profiles().find(p => p.id === e.pid)) : 1;
-  const tabs = [['listos','⭐ Estilos'],['piel','🖐️ Piel'],['cara','🙂 Cara'],['pelo','💇 Pelo'],['camisa','👕 Camisa'],['piernas','👖 Piernas'],['extra','✨ Extra']];
+  const tabs = [['listos','⭐ Estilos'],['piel','🖐️ Piel'],['cara','🙂 Cara'],['pelo','💇 Pelo'],['camisa','👕 Camisa'],['piernas','👖 Piernas'],['extra','✨ Extra'],['forma','🦾 Transformación']];
   const sw = (key, list) => `<div class="sw">${list.map(c => `<button class="${a[key] === c ? 'on' : ''}" style="background:${c}" data-a="ed-set" data-id="${key}|${c}" aria-label="color"></button>`).join('')}</div>`;
   const parts = (field, prev) => `<div class="opts">${PARTS[field].map(o => `<button class="opt ${a[field] === o.id ? 'on' : ''} ${o.l > lv ? 'lock' : ''}" data-a="ed-set" data-id="${field}|${o.id}">
       ${prev ? avatarSVG({...a, [field]:o.id}, 58) : (o.id || '▫️')}<small>${o.l > lv ? medal(o.l).icon + ' ' + medal(o.l).n : o.n}</small></button>`).join('')}</div>`;
@@ -911,6 +951,7 @@ function editorHTML(){
     case 'camisa': body = `<div class="lbl">Color de camisa</div>${sw('shirt', COLORS)}<div class="lbl">Dibujo</div>${parts('print', false)}`; break;
     case 'piernas': body = `<div class="lbl">Pantalón, falda, vestido o short</div>${parts('bottom', true)}<div class="lbl">${(a.bottom||'pantalon') === 'vestido' ? 'El vestido usa el color de la camisa · Color de' : 'Color'} abajo</div>${sw('pants', COLORS)}<div class="lbl">Zapatos</div>${sw('shoes', COLORS)}`; break;
     case 'listos': body = `<div class="lbl">Elige un estilo y luego personalízalo</div><div class="opts">${PRESETS.map((pr,i) => `<button class="opt" data-a="ed-preset" data-id="${i}">${avatarSVG(pr.a, 64)}<small>${pr.n}</small></button>`).join('')}</div>`; break;
+    case 'forma': body = `<div class="lbl">Transfórmate (gratis, se ganan subiendo de nivel)</div><div class="opts">${FORMS.map(F => `<button class="opt ${(a.form || '') === F.id ? 'on' : ''} ${F.l > lv ? 'lock' : ''}" data-a="ed-set" data-id="form|${F.id}">${avatarSVG({...a, form:F.id}, 58)}<small>${F.l > lv ? medal(F.l).icon + ' ' + medal(F.l).n : F.i + ' ' + F.n}</small></button>`).join('')}</div>`; break;
     case 'extra': body = `<div class="lbl">Accesorio</div>${parts('extra', true)}<div class="lbl">Color del accesorio</div>${sw('extraC', COLORS)}`; break;
   }
   return `<div class="edtop"><button class="icon" data-a="ed-cancel" aria-label="Cancelar">✖️</button><h2>🧱 ${e.pid ? 'Tu avatar' : 'Crea tu héroe'}</h2><button class="icon" data-a="ed-rand" aria-label="Al azar">🎲</button></div>
@@ -934,9 +975,10 @@ function runHTML(p){
     <div class="bar"><i id="tbar" style="width:0%"></i></div>
     <div class="stage" id="stage">
       <div class="deco">${th.deco}</div>
-      <div class="runner" id="runner"><div class="bob">${avatarSVG(p.av, 130)}</div></div>
+      <div class="runner" id="runner"><div class="bob">${avatarSVG(p.av, 130)}</div><span class="pet">🐲</span><span class="jetfire">🔥</span></div>
       <div class="boss" id="boss">${th.villain}</div>
     </div>
+    ${powerBarHTML(p)}
     <div class="warn2" id="warn">${vEl(th)} está dormido… ¡termina antes de que despierte!</div>
     <button class="btn ok big" data-a="run-done">✅ ¡Terminé!</button>
     <div style="display:flex;justify-content:center;gap:4px;flex-wrap:wrap">
@@ -944,6 +986,25 @@ function runHTML(p){
       <button class="link adjbtn" data-a="run-cancel">${armed === 'cancel' ? 'Toca otra vez para cancelar' : 'Cancelar misión'}</button>
     </div>
   </div>`;
+}
+
+/* ---------- poderes en la misión ---------- */
+const pwOn = (p, id) => !!(p && p.run && p.run.pw && p.run.pw[id] > now());
+function powerBarHTML(p){
+  const gs = gadgetsFor(level(p)), used = (p.run && p.run.used) || [];
+  return `<div class="pwbar"><div class="pwlbl">⚡ Tus poderes <small>(uno de cada uno por misión)</small></div><div class="pwrow">${gs.map(g =>
+    `<button class="pw ${pwOn(p, g.id) ? 'act' : used.includes(g.id) ? 'used' : ''}" data-a="power" data-id="${g.id}" data-g="${g.id}" aria-label="${g.n}"><span>${g.i}</span><small>${g.n}</small></button>`).join('')}</div></div>`;
+}
+function usePower(p, id){
+  const g = GADGETS.find(x => x.id === id); if (!p.run || !g) return;
+  if (g.l > level(p)) return flash('🔒 Se gana en ' + medal(g.l).n);
+  p.run.used = p.run.used || []; p.run.pw = p.run.pw || {};
+  if (p.run.used.includes(id)) return flash('Ya usaste ' + g.n + ' en esta misión');
+  p.run.used.push(id); p.run.pw[id] = now() + g.ms; save();
+  sfx('lvl'); speak('¡' + g.n + '!');
+  if (id === 'hielo' || id === 'rayo' || id === 'burbuja') document.querySelectorAll('.proj').forEach(el => el.remove());
+  const b = document.querySelector(`[data-g="${id}"]`); if (b){ const r = b.getBoundingClientRect(); burst(r.left + r.width/2, r.top, 8); }
+  tickRun();
 }
 
 function tickRun(){
@@ -955,19 +1016,22 @@ function tickRun(){
   if (!$('clock')) return;
   $('clock').textContent = mmss(left); $('clock').classList.toggle('hot', left <= 30000);
   $('elapsed').textContent = mmss(el); $('limit').textContent = mmss(p.run.limit); $('tbar').style.width = (frac*100) + '%';
-  $('boss').style.transform = `scale(${0.6 + frac*2.2})`; $('boss').classList.toggle('angry', frac > 0.75);
+  const shrink = pwOn(p, 'burbuja') ? .45 : pwOn(p, 'turbo') ? .75 : 1;
+  $('boss').style.transform = `scale(${(0.6 + frac*2.2) * shrink})`; $('boss').classList.toggle('angry', frac > 0.75 && !pwOn(p, 'hielo') && !pwOn(p, 'rayo'));
+  const st = $('stage'); if (st) GADGETS.forEach(g => { const on = pwOn(p, g.id); st.classList.toggle('pw-' + g.id, on); const b = document.querySelector(`[data-g="${g.id}"]`); if (b){ b.classList.toggle('act', on); b.classList.toggle('used', !on && (p.run.used || []).includes(g.id)); } });
   $('warn').textContent = frac < 0.5 ? `${vEl(th)} está dormido… ¡termina antes de que despierte!` : frac < 0.8 ? `¡Apúrate! ${vEl(th)} está creciendo` : `¡Cuidado! ${vEl(th)} casi te alcanza`;
   said[k] = said[k] || {};
   if (frac >= 0.5 && !said[k].a){ said[k].a = 1; speak('¡Apúrate! ' + vEl(th) + ' está creciendo'); }
   if (frac >= 0.8 && !said[k].b){ said[k].b = 1; speak('¡Cuidado! ' + vEl(th) + ' casi te alcanza'); }
   if (left <= 10000) sfx('tick');
   // el villano le lanza cosas al avatar: más seguido mientras más crece
-  if (!document.hidden && now() >= nextShot){ nextShot = now() + Math.max(900, 2600 - frac * 1700) + Math.random() * 600; shoot(th, frac); }
+  if (!document.hidden && now() >= nextShot && !pwOn(p, 'hielo') && !pwOn(p, 'rayo')){ nextShot = now() + Math.max(900, 2600 - frac * 1700) + Math.random() * 600; shoot(th, frac); }
 }
 let nextShot = 0;
 function shoot(th, frac){
   const stage = document.getElementById('stage'), boss = document.getElementById('boss'), run = document.getElementById('runner');
   if (!stage || !boss || !run) return;
+  const P = cur(), block = pwOn(P, 'escudo') ? 'escudo' : pwOn(P, 'mascota') ? 'mascota' : pwOn(P, 'iman') ? 'iman' : '', fly = pwOn(P, 'jet');
   const S0 = stage.getBoundingClientRect(), B = boss.getBoundingClientRect(), R = run.getBoundingClientRect();
   const low = Math.random() < .55;                                      // bajo → salta · alto → se agacha
   const x0 = B.left - S0.left + B.width * .2, y0 = B.top - S0.top + B.height * .45;
@@ -983,6 +1047,10 @@ function shoot(th, frac){
     {transform:`translate(calc(-50% + ${xEnd - x0}px), calc(-50% + ${yHit - y0 + 30}px)) rotate(640deg)`, opacity:0}
   ], {duration:dur, easing:'linear'});
   anim.onfinish = () => el.remove();
+  if (block){ setTimeout(() => { if (!el.isConnected) return; anim.cancel(); const r = el.getBoundingClientRect();
+      el.remove(); burst(r.left + r.width/2, r.top + r.height/2, block === 'iman' ? 10 : 5); sfx(block === 'iman' ? 'coin' : 'pop'); }, dur * .6);
+    boss.animate([{translate:'0 0'}, {translate:'-14px -8px'}, {translate:'0 0'}], {duration:300}); return; }
+  if (fly){ boss.animate([{translate:'0 0'}, {translate:'-14px -8px'}, {translate:'0 0'}], {duration:300}); return; }
   boss.animate([{translate:'0 0'}, {translate:'-14px -8px'}, {translate:'0 0'}], {duration:300});
   setTimeout(() => { if (!run.isConnected) return; run.classList.remove('jump', 'duck'); void run.offsetWidth; run.classList.add(low ? 'jump' : 'duck');
     setTimeout(() => run.classList.remove('jump', 'duck'), 650); }, dur * .5);
@@ -1172,6 +1240,9 @@ function modalHTML(){
       const p = profiles().find(x => x.id === modal.pid); if (!p){ modal = null; return ''; }
       const un = Object.values(PARTS).flat().filter(o => o.l === modal.lv).map(o => o.n);
       inner = `${avatarSVG(p.av, 150)}<div class="giant" style="font-size:64px">${medal(modal.lv).icon}</div><h2>¡${esc(p.name)} subió a ${medal(modal.lv).n}!</h2><p>Juntó todas las monedas de la semana 🏆 Ahora los enemigos son más rápidos ⚡</p>
+        ${(() => { const ng = GADGETS.filter(g => g.l === modal.lv), nf = FORMS.find(F => F.l === modal.lv && F.id);
+          return `${ng.length ? `<div class="lvnew"><b>🎁 ¡Ganaste ${ng.length} poderes nuevos!</b>${ng.map(g => `<div class="pwcard"><span>${g.i}</span><div><b>${g.n}</b><br><small>${g.d}</small></div></div>`).join('')}</div>` : ''}
+          ${nf ? `<div class="lvnew"><b>🦾 Nueva transformación</b><div class="pwcard">${avatarSVG({...p.av, form:nf.id}, 70)}<div><b>${nf.i} ${nf.n}</b><br><small>${nf.d}</small></div></div><button class="btn" data-a="form-now" data-id="${nf.id}">✨ ¡Transformarme!</button></div>` : ''}`; })()}
         ${un.length ? `<p>🔓 Nuevas piezas para el avatar: ${un.join(', ')}</p>` : ''}
         <button class="btn ok" data-a="close">¡Genial!</button>`;
       break;
@@ -1329,7 +1400,7 @@ document.addEventListener('click', e => {
     case 'ed-rand': editor.a = randomAvatar(editor.pid ? level(findP(editor.pid)) : 1); sfx('pop'); break;
     case 'ed-set': {
       const k = id.slice(0, id.indexOf('|')), v = id.slice(id.indexOf('|')+1);
-      const lv = editor.pid ? level(findP(editor.pid)) : 1, part = PARTS[k] && PARTS[k].find(o => o.id === v);
+      const lv = editor.pid ? level(findP(editor.pid)) : 1, part = k === 'form' ? FORMS.find(o => o.id === v) : PARTS[k] && PARTS[k].find(o => o.id === v);
       if (part && part.l > lv){ editor.err = `🔒 Se desbloquea en nivel ${medal(part.l).icon} ${medal(part.l).n}`; sfx('bad'); break; }
       editor.err = null; editor.a[k] = v; sfx('pop'); break;
     }
@@ -1354,6 +1425,15 @@ document.addEventListener('click', e => {
     case 'run-start': {
       const t = modal.t; p.run = {taskId:t.id, start:now(), limit:t.minutes*60000}; touchP(p); modal = null; save(); sfx('ok');
       speak('¡Empieza! Tienes ' + t.minutes + ' minutos'); break;
+    }
+    case 'power': usePower(p, id); return;
+    case 'form-now': { const q = findP(modal.pid); if (q){ q.av = {...q.av, form:id}; touchP(q); save(); } modal = null; sfx('lvl'); speak('¡Transformación!'); break; }
+    case 'form': {
+      const F = FORMS.find(x => x.id === id), lv = level(p);
+      if (!F) break; if (F.l > lv){ flash('🔒 Se gana en ' + medal(F.l).icon + ' ' + medal(F.l).n); sfx('bad'); return; }
+      p.av = {...p.av, form:id}; touchP(p); save(); sfx('lvl'); speak(id ? '¡Transformación! ' + F.n : 'Volviste a la normalidad');
+      const r = document.querySelector('.hero svg'); if (r){ const b = r.getBoundingClientRect(); burst(b.left + b.width/2, b.top + b.height/2, 14); }
+      break;
     }
     case 'run-done': {
       if (!p.run) break;

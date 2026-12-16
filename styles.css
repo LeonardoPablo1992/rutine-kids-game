@@ -342,3 +342,42 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .chestcount{font-weight:700;font-size:22px;margin-top:-6px;background:#fff;border-radius:999px;padding:4px 14px;box-shadow:0 3px 0 var(--line)}
 .flycoin{position:fixed;z-index:80;pointer-events:none}
 .flycoin .coin{width:34px;height:34px}
+
+/* ===== v5.9 · poderes y transformaciones ===== */
+.powers .pwgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.pwi{background:rgba(255,255,255,.75);border-radius:14px;padding:6px 2px;text-align:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.08)}
+.pwi span{font-size:26px;display:block;line-height:1.2}.pwi small{font-size:10.5px;font-weight:700;line-height:1.1;display:block}
+.pwi.lock{opacity:.5;filter:grayscale(.6)}
+.formrow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.fbtn{background:#fff;border:3px solid transparent;border-radius:16px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;min-height:86px;justify-content:center;font:inherit}
+.fbtn.on{border-color:var(--pri);box-shadow:0 0 0 3px rgba(255,255,255,.6),0 6px 14px rgba(0,0,0,.15)}
+.fbtn.lock{opacity:.55;filter:grayscale(.7)}.fbtn .lk{font-size:30px;line-height:54px}.fbtn small{font-size:10.5px;font-weight:700}
+.pwbar{margin:8px 0 6px;background:rgba(255,255,255,.82);border-radius:18px;padding:8px}
+.pwlbl{font-weight:700;font-size:13px;margin-bottom:6px}.pwlbl small{font-weight:600;opacity:.6}
+.pwrow{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.pw{flex:0 0 auto;min-width:66px;border:0;border-radius:14px;padding:6px 4px;background:linear-gradient(180deg,#fff,#E7F5FF);box-shadow:0 4px 0 #A5D8FF;font:inherit;display:flex;flex-direction:column;align-items:center}
+.pw span{font-size:28px;line-height:1.1}.pw small{font-size:10px;font-weight:700}
+.pw:active{transform:translateY(3px);box-shadow:0 1px 0 #A5D8FF}
+.pw.act{background:linear-gradient(180deg,#FFF3BF,#FFD43B);box-shadow:0 4px 0 #E8A400;animation:pwPulse .6s ease-in-out infinite alternate}
+.pw.used{opacity:.38;filter:grayscale(1)}
+@keyframes pwPulse{to{transform:scale(1.08)}}
+.stage .runner .pet,.stage .runner .jetfire{position:absolute;opacity:0;pointer-events:none;transition:opacity .3s}
+.stage .runner .pet{font-size:40px;left:-34px;top:6px;animation:petFly 1s ease-in-out infinite alternate}
+.stage .runner .jetfire{font-size:30px;left:50%;bottom:-20px;transform:translateX(-50%) rotate(180deg)}
+@keyframes petFly{to{translate:0 -12px}}
+.stage.pw-mascota .runner .pet{opacity:1}
+.stage.pw-escudo .runner::after{content:'';position:absolute;inset:-14px -16px;border-radius:50%;background:radial-gradient(circle,rgba(116,192,252,0) 55%,rgba(116,192,252,.55) 75%,rgba(255,255,255,.9) 80%,rgba(116,192,252,0) 84%);animation:pwPulse .5s ease-in-out infinite alternate;pointer-events:none}
+.stage.pw-iman .runner::before{content:'🧲';position:absolute;right:-26px;top:20px;font-size:30px;animation:petFly .5s ease-in-out infinite alternate}
+.stage.pw-jet .runner{translate:0 -46px;transition:translate .4s}.stage.pw-jet .runner .jetfire{opacity:1;animation:petFly .15s linear infinite alternate}
+.stage .runner{transition:translate .4s}
+.stage.pw-turbo .runner .bob{animation-duration:.12s}
+.stage.pw-turbo .runner::before{content:'💨';position:absolute;left:-40px;bottom:6px;font-size:30px;animation:petFly .2s linear infinite alternate}
+.stage.pw-hielo .boss{filter:hue-rotate(180deg) saturate(.4) brightness(1.3) drop-shadow(0 0 10px #74C0FC);animation:none}
+.stage.pw-hielo .boss::after{content:'❄️';font-size:28px;position:absolute;top:-10px;left:-6px}
+.stage.pw-burbuja .boss{border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.8),rgba(165,216,255,.35) 40%,rgba(116,192,252,.15) 70%);box-shadow:inset 0 0 0 3px rgba(255,255,255,.7)}
+.stage.pw-rayo .boss{animation:dizzy .6s linear infinite}
+.stage.pw-rayo .boss::after{content:'💫';font-size:28px;position:absolute;top:-18px;left:20%}
+.stage .boss{position:relative}
+@keyframes dizzy{0%{rotate:-12deg}50%{rotate:12deg}100%{rotate:-12deg}}
+.lvnew{background:rgba(255,255,255,.7);border-radius:16px;padding:8px;margin:8px 0;text-align:left}
+.pwcard{display:flex;align-items:center;gap:10px;margin-top:6px}.pwcard>span{font-size:34px}
