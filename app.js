@@ -69,22 +69,30 @@ const PARTS = {
   bottom:[{id:'pantalon',n:'Pantalón',l:1},{id:'falda',n:'Falda',l:1},{id:'vestido',n:'Vestido',l:1},{id:'short',n:'Short',l:1}],
   extra:[{id:'none',n:'Nada',l:1},{id:'bolsa',n:'Bolsita',l:1},{id:'mochila',n:'Mochila',l:2},{id:'varita',n:'Varita mágica',l:4},{id:'capa',n:'Capa',l:3},{id:'alas',n:'Alas de hada',l:6}]
 };
-/* Logo Runix: cubo tipo Rubik (cuadrícula 3×3) con una X en la esquina superior izquierda */
-const CUBE = ['X', '#22D3C5', '#FF4D9D', '#FBBF24', '#8B5CF6', '#34D399', '#38BDF8', '#FF7A59', '#A3E635'];
+/* Logo Runix: cubo tipo Rubik (cuadrícula 3×3). Mismos cuadros blancos con símbolo en degradado:
+   X arriba a la izquierda · + en el centro · reloj de manecillas abajo a la derecha */
+const CUBE = ['X', '#22D3C5', '#FF4D9D', '#FBBF24', 'PLUS', '#34D399', '#38BDF8', '#FF7A59', 'CLOCK'];
+const CUBE_GRAD = {X:['#FF4D9D','#8B5CF6'], PLUS:['#8B5CF6','#38BDF8'], CLOCK:['#FF7A59','#FBBF24']};
 let cubeSeq = 0;
 function cubeSVG(size = 64){
   const id = 'cb' + (++cubeSeq), T = 27, G = 4, O = 6.5;
+  const grads = Object.entries(CUBE_GRAD).map(([k, [a, b]]) => `<linearGradient id="${id}${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`).join('');
   const tiles = CUBE.map((c, k) => {
-    const x = O + (k % 3) * (T + G), y = O + Math.floor(k / 3) * (T + G);
+    const x = O + (k % 3) * (T + G), y = O + Math.floor(k / 3) * (T + G), cx = x + T/2, cy = y + T/2, g = `url(#${id}${c})`;
+    const shade = `<rect x="${x}" y="${y}" width="${T}" height="${T}" rx="6" fill="url(#${id}s)"/>`;
     if (c === 'X') return `<rect x="${x}" y="${y}" width="${T}" height="${T}" rx="6" fill="#FFFFFF"/>
-      <path d="M${x+7.5} ${y+7.5} L${x+T-7.5} ${y+T-7.5} M${x+T-7.5} ${y+7.5} L${x+7.5} ${y+T-7.5}" stroke="url(#${id}x)" stroke-width="6.5" stroke-linecap="round"/>
-      <rect x="${x}" y="${y}" width="${T}" height="${T}" rx="6" fill="url(#${id}s)"/>`;
-    return `<rect x="${x}" y="${y}" width="${T}" height="${T}" rx="6" fill="${c}"/><rect x="${x}" y="${y}" width="${T}" height="${T}" rx="6" fill="url(#${id}s)"/>
+      <path d="M${x+7.5} ${y+7.5} L${x+T-7.5} ${y+T-7.5} M${x+T-7.5} ${y+7.5} L${x+7.5} ${y+T-7.5}" stroke="${g}" stroke-width="6.5" stroke-linecap="round"/>${shade}`;
+    if (c === 'PLUS') return `<rect x="${x}" y="${y}" width="${T}" height="${T}" rx="6" fill="#FFFFFF"/>
+      <path d="M${cx} ${y+6.5} V${y+T-6.5} M${x+6.5} ${cy} H${x+T-6.5}" stroke="${g}" stroke-width="6.5" stroke-linecap="round"/>${shade}`;
+    if (c === 'CLOCK') return `<rect x="${x}" y="${y}" width="${T}" height="${T}" rx="6" fill="#FFFFFF"/>
+      <circle cx="${cx}" cy="${cy}" r="9.6" fill="none" stroke="${g}" stroke-width="3.6"/>
+      <path d="M${cx} ${cy} V${cy-6.2} M${cx} ${cy} L${cx+4.6} ${cy+2.6}" stroke="${g}" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="${cx}" cy="${cy}" r="1.7" fill="#FF7A59"/>${shade}`;
+    return `<rect x="${x}" y="${y}" width="${T}" height="${T}" rx="6" fill="${c}"/>${shade}
       <rect x="${x+4}" y="${y+3.5}" width="${T-8}" height="5" rx="2.5" fill="#fff" opacity=".35"/>`;
   }).join('');
   return `<svg class="cube" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true"><defs>
-    <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
-    <linearGradient id="${id}x" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF4D9D"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs>
+    <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>${grads}</defs>
     <rect x="1" y="3" width="98" height="98" rx="18" fill="#120C2E" opacity=".25"/><rect x="1" y="1" width="98" height="98" rx="18" fill="#1E1B3A"/>${tiles}</svg>`;
 }
 const LOGO = (big) => `<div class="logo ${big ? 'big' : ''}" aria-label="Runix">${cubeSVG(big ? 64 : 44)}<div class="letters">${'RUNIX'.split('').map((c,i) => `<span style="--i:${i}">${c}</span>`).join('')}</div></div>`;

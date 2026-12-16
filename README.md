@@ -4,7 +4,7 @@ Juego para que los niños cumplan sus rutinas diarias (bañarse, comer, lavarse 
 
 **Jugar:** https://leonardopablo1992.github.io/rutine-kids-game/
 
-Logo: cubo tipo Rubik (cuadrícula 3×3) con una **X** en la esquina superior izquierda.
+Logo: cubo tipo Rubik (cuadrícula 3×3) con una **X** arriba a la izquierda, un **+** en el centro y un **reloj de manecillas** abajo a la derecha.
 
 Nube: proyecto de Supabase **runix** (`noytllrmdnstmnsoimfs`), tabla `runix_juegos`.
 
