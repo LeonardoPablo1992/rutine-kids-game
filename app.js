@@ -513,10 +513,79 @@ function syncText(){
 }
 function updSync(){ document.querySelectorAll('.sync').forEach(el => el.textContent = syncText()); }
 
+/* ================= NOTIFICACIONES PUSH =================
+   · Funcionan en iPhone (iOS 16.4+) solo con Runix abierto desde el ícono de la pantalla de inicio.
+   · Cada celular elige: avisos para papás y/o recordatorios de tareas de uno o más hijos.
+   · La función runix-push de Supabase manda los avisos; las claves se generan allá. */
+D.push = D.push || {parent:false, kids:[]};
+const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+function pushBlocker(){
+  if (!sb || !authUser) return 'Primero inicien sesión con la cuenta de papá o mamá.';
+  if (isIOS() && !isStandalone()) return 'En iPhone los avisos solo funcionan si abres Runix desde su ícono en la pantalla de inicio (Compartir → Agregar a pantalla de inicio).';
+  if (!pushSupported()) return 'Este navegador no permite notificaciones. En iPhone se necesita iOS 16.4 o más nuevo.';
+  if (Notification.permission === 'denied') return 'Los avisos están bloqueados. Actívalos en Ajustes → Notificaciones → Runix.';
+  return '';
+}
+const urlB64 = b => { const s = b.replace(/-/g, '+').replace(/_/g, '/'); const bin = atob(s + '==='.slice((s.length + 3) % 4)); return Uint8Array.from(bin, c => c.charCodeAt(0)); };
+async function vapidKey(){
+  if (D.vapid) return D.vapid;
+  const r = await fetch(serverUrl().replace(/\/+$/, '') + '/functions/v1/runix-push', {headers:{apikey:serverKey()}});
+  const j = await r.json(); if (!j.publicKey) throw new Error(j.error || 'sin clave'); D.vapid = j.publicKey; saveDevice(); return j.publicKey;
+}
+async function pushSave(){              // guarda en Supabase qué avisos quiere este celular
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  const want = D.push.parent || D.push.kids.length;
+  if (!want){ if (sub){ try { await sb.rpc('runix_push_unregister', {p_endpoint:sub.endpoint}); } catch(e){} await sub.unsubscribe().catch(() => {}); } return null; }
+  if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:urlB64(await vapidKey())});
+  const k = sub.toJSON().keys || {};
+  const {error} = await sb.rpc('runix_push_register', {p_endpoint:sub.endpoint, p_p256dh:k.p256dh, p_auth:k.auth, p_is_parent:!!D.push.parent,
+    p_profile_ids:D.push.kids, p_tz:Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Mexico_City'});
+  if (error) throw error;
+  return sub;
+}
+async function pushToggle(kind, id, on){   // kind: 'parent' | 'kid'
+  const block = pushBlocker(); if (block){ flash('🔔 ' + block.split('.')[0]); return {ok:false, msg:block}; }
+  if (on && Notification.permission !== 'granted'){
+    const perm = await Notification.requestPermission();           // iOS: solo funciona al tocar un botón
+    if (perm !== 'granted') return {ok:false, msg:'No se dio permiso para los avisos. Se puede activar en Ajustes → Notificaciones → Runix.'};
+  }
+  if (kind === 'parent') D.push.parent = on;
+  else D.push.kids = on ? [...new Set([...D.push.kids, id])] : D.push.kids.filter(x => x !== id);
+  saveDevice();
+  try {
+    const sub = await pushSave();
+    if (on && sub) notify('test', {endpoint:sub.endpoint, role:kind});
+    return {ok:true, msg: on ? '🔔 ¡Avisos activados! Llegará uno de prueba.' : '🔕 Avisos desactivados en este celular'};
+  } catch(e){ return {ok:false, msg:'No se pudieron activar los avisos: ' + esError(e)}; }
+}
+function notify(type, data){          // avisa a los otros celulares de la familia
+  if (!sb || !authUser) return;
+  sb.functions.invoke('runix-push', {body:{type, ...data}}).catch(() => {});
+}
+function updateBadge(){
+  if (!('setAppBadge' in navigator)) return;
+  const n = D.push.parent ? pendingList().length + profiles().reduce((a, p) => a + toDeliver(p).length, 0) : 0;
+  (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+}
+function pushPanelHTML(){
+  const block = pushBlocker(), kids = profiles();
+  const row = (label, on, a, id = '') => `<button class="toggle" data-a="${a}" data-id="${id}"><span>${label}</span><span>${on ? '✅' : '⬜'}</span></button>`;
+  return `<h4>🔔 Avisos en este celular</h4>
+  ${block ? `<p class="warn">${block}</p>` : `<p class="muted" style="font-size:13px">Las notificaciones llegan aunque Runix esté cerrado.</p>`}
+  ${row('Avisos para papás: misiones por aprobar, premios cambiados y fin de semana', D.push.parent, 'push-parent')}
+  ${kids.map(p => row(`Recordatorios de tareas de ${esc(p.name)} (a su hora y cuando se acaba el tiempo)`, D.push.kids.includes(p.id), 'push-kid', p.id)).join('')}`;
+}
+
 /* ---------- cerrar sesión ---------- */
 async function logout(){
   modal = {type:'logout', busy:true}; render();
   try { await sync(); } catch(e){}                       // sube lo último antes de salir
+  try { if (pushSupported()){ const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+        if (sub){ await sb.rpc('runix_push_unregister', {p_endpoint:sub.endpoint}); await sub.unsubscribe(); } } } catch(e){}
+  D.push = {parent:false, kids:[]};
   try { await sb.auth.signOut(); } catch(e){}
   authUser = null; S = defaults(); saveLocal();          // el juego queda guardado en la cuenta, no en este dispositivo
   D.current = null; D.owner = null; D.lastSync = 0; D.skipAuth = false; saveDevice();
@@ -773,6 +842,7 @@ function homeHTML(){
     <button class="link" data-a="pick-theme">🎨 Tema</button>
     <button class="link" data-a="edit-avatar">🧱 Avatar</button>
     <button class="link" data-a="toggle-sound">${D.sound ? '🔊' : '🔈'} Sonido</button>
+    ${sb && authUser ? `<button class="link" data-a="push-me">${D.push.kids.includes(p.id) ? '🔔' : '🔕'} Avisos</button>` : ''}
   </footer>`;
 }
 
@@ -979,6 +1049,7 @@ function endFight(win){
   const p = cur(), t = game.t, pts = shares()[t.id] || 0, d = todayStr();
   dayLog(p, d)[t.id] = {s:'pending', pts, name:t.name, emoji:t.emoji, used:game.usedMs, limit:game.limitMs, at:now()};
   save(); game.res = {win, pts}; game.phase = 'result';
+  notify('mission_done', {kid:p.name, task:t.name, emoji:t.emoji, pts, badge:pendingList().length + profiles().reduce((a, q) => a + toDeliver(q).length, 0)});
   sfx('end'); speak((win ? pick(PRAISE) + ' ' : '') + 'Ganaste ' + pts + ' monedas. Ahora pídele a papá o mamá que apruebe tu misión');
   render();
   if (win) celebrate(pts); else setTimeout(() => sfx('coin'), 450);
@@ -1132,6 +1203,16 @@ function modalHTML(){
         <button class="link" data-a="spend">No, ver otros premios</button>`;
       break;
     }
+    case 'pushkid': {
+      const p = cur(), on = D.push.kids.includes(p.id), block = pushBlocker();
+      inner = `<div class="giant" style="font-size:64px">🔔</div><h2>Avisos de mis misiones</h2>
+        <p>Te avisamos a la hora de cada tarea y cuando se te está acabando el tiempo, aunque Runix esté cerrado.</p>
+        ${block ? `<p class="warn">${block}</p>` : on || modal.done ? `<p class="good">✅ Avisos activados en este celular</p>` :
+          `<button class="btn gold big" data-a="push-me-on">🔔 Activar avisos</button>`}
+        ${modal.msg && !modal.done ? `<p class="muted">${modal.msg}</p>` : ''}
+        <button class="link" data-a="close">Cerrar</button>`;
+      break;
+    }
     case 'spent':
       inner = `<div class="giant">${modal.r.emoji}</div><h2>¡Cambiaste tus monedas por ${esc(modal.r.name)}! 🎉</h2>
         <p>Muéstrale esta pantalla a papá o mamá para que te lo den.</p>
@@ -1197,6 +1278,8 @@ function parentHTML(){
     <button class="btn small grey" data-a="logout">🚪 Cerrar sesión</button></div>`
   : `<p class="muted" style="font-size:13px">Sin cuenta: el juego solo se guarda en este dispositivo.</p><button class="btn small ok" style="width:100%" data-a="go-auth">Iniciar sesión o crear cuenta</button>`}
 
+  ${pushPanelHTML()}
+
   <h4>⚙️ Ajustes</h4>
   <button class="toggle" data-a="toggle-sound"><span>Sonidos (este celular)</span><span>${D.sound ? '✅' : '⬜'}</span></button>
   <button class="toggle" data-a="toggle-voice"><span>Voz: avisos del monstruo y felicitaciones (este celular)</span><span>${D.voice ? '✅' : '⬜'}</span></button>
@@ -1222,6 +1305,7 @@ function render(){
   if (p && p.run) tickRun();
   if (modal && modal.type === 'pin'){ const i = document.getElementById('pin'); if (i) i.focus(); }
   initWheels();
+  updateBadge();
 }
 
 const val = id => (document.getElementById(id) || {}).value || '';
@@ -1292,8 +1376,11 @@ document.addEventListener('click', e => {
     case 'parent': modal = {type:'pin', next:'parent'}; break;
     case 'pin-ok': modal = val('pin') === S.cfg.pin ? {type:modal.next || 'parent'} : {type:'pin', next:modal.next, err:true}; break;
     case 'close': modal = null; break;
-    case 'approve': { const [pid,d,tid] = id.split('|'); approve(pid, d, tid); modal.msg = `Misión aprobada: monedas al cofre ${COIN}✅`; save(); sfx('coin'); break; }
-    case 'approve-all': pendingList().forEach(({p:q,d,tid}) => approve(q.id, d, tid)); modal.msg = 'Todas aprobadas ✅'; save(); sfx('ok'); break;
+    case 'approve': { const [pid,d,tid] = id.split('|'), q = findP(pid), x = q && ((q.log || {})[d] || {})[tid];
+      approve(pid, d, tid); modal.msg = `Misión aprobada: monedas al cofre ${COIN}✅`; save(); sfx('coin');
+      if (x) notify('approved', {profileId:pid, task:x.name, emoji:x.emoji, pts:x.pts}); updateBadge(); break; }
+    case 'approve-all': pendingList().forEach(({p:q,d,tid,x}) => { approve(q.id, d, tid); notify('approved', {profileId:q.id, task:x.name, emoji:x.emoji, pts:x.pts}); });
+      modal.msg = 'Todas aprobadas ✅'; save(); sfx('ok'); updateBadge(); break;
     case 'reject': { const [pid,d,tid] = id.split('|'); reject(pid, d, tid); modal.msg = 'Misión regresada: el niño puede volver a intentarla'; save(); break; }
     case 'give': {
       const q = findP(id); if (!q) return;
@@ -1303,6 +1390,18 @@ document.addEventListener('click', e => {
       if (available(q) < prize.cost){ modal.msg = `⚠️ A ${esc(q.name)} le faltan ${prize.cost - available(q)} ${COIN} para ${prize.emoji} ${esc(prize.name)}.`; break; }
       deliverPrize(q, prize); save(); sfx('ok');
       modal.msg = `🎁 Entregado a ${esc(q.name)}: ${prize.emoji} ${esc(prize.name)} (−${prize.cost} ${COIN}) ✅`; break;
+    }
+    case 'push-parent': case 'push-kid': {
+      const on = a === 'push-parent' ? !D.push.parent : !D.push.kids.includes(id);
+      modal.msg = '⏳ Un momento…'; render();
+      pushToggle(a === 'push-parent' ? 'parent' : 'kid', id, on).then(r => { if (modal){ modal.msg = r.msg; render(); } updateBadge(); });
+      return;
+    }
+    case 'push-me': modal = {type:'pushkid'}; break;
+    case 'push-me-on': {
+      modal.msg = '⏳ Un momento…'; render();
+      pushToggle('kid', p.id, true).then(r => { if (modal){ modal.msg = r.msg; modal.done = r.ok; render(); } });
+      return;
     }
     case 'req-ok': case 'req-no': {
       const [pid, d, k] = id.split('|'), q = findP(pid), x = q && ((q.log || {})[d] || {})[k]; if (!x) break;
@@ -1316,6 +1415,7 @@ document.addEventListener('click', e => {
     case 'spend-yes': {
       const r = modal.r; if (!r || wallet(p) < r.cost){ modal = {type:'spend'}; break; }
       spendCoins(p, r); if (p.goal === r.id) p.goal = null; touchP(p); save();
+      notify('spent', {kid:p.name, reward:r.name, emoji:r.emoji, cost:r.cost, badge:pendingList().length + profiles().reduce((a, q) => a + toDeliver(q).length, 0)});
       modal = {type:'spent', r}; sfx('coin'); setTimeout(() => sfx('end'), 250); burst(innerWidth/2, innerHeight/2, 24);
       speak('¡Cambiaste tus monedas por ' + r.name + '! Muéstrale a papá o mamá'); break;
     }
@@ -1420,4 +1520,12 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden){ syn
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 initAuth();
+function openFromLink(href){
+  const go = new URL(href, location.href).searchParams.get('go');
+  if (go === 'parent'){ modal = {type:'pin', next:'parent'}; }
+  if (go === 'premios' && cur()){ view = 'home'; tab = 'premios'; }
+  if (go) history.replaceState(null, '', location.pathname);
+}
+openFromLink(location.href);
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'open'){ openFromLink(e.data.url); render(); } });
 render();
