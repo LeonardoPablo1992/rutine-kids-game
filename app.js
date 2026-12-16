@@ -131,7 +131,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 function defaults(){
   const ALL = [1,2,3,4,5,6,7], LV = [1,2,3,4,5];
   const T = (e,n,time,min,w,days = ALL) => ({id:uid(), emoji:e, name:n, time, days, minutes:min, weight:w, who:[]});
-  const R = (e,n,c) => ({id:uid(), emoji:e, name:n, cost:c});
+  const R = (e,n,c) => ({id:uid(), emoji:e, name:n, cost:c, who:[]});
   return {
     cfg:{
       cfgAt:0, pin:'1234',
@@ -141,7 +141,8 @@ function defaults(){
         T('🍽️','Comer','14:30',30,1), T('📚','Hacer la tarea','16:00',40,3,LV), T('🧸','Recoger juguetes','18:00',10,1),
         T('🍲','Cenar','19:30',25,1), T('🪥','Lavarse los dientes','20:00',3,1), T('🌙','Ponerse la pijama','20:15',5,1), T('🎒','Preparar la mochila','20:30',5,1,[7,1,2,3,4])
       ],
-      rewards:[R('📺','Tarde de caricaturas',200), R('🍦','Un helado',350), R('🏞️','Salida al parque',500), R('🎬','Noche de película',600), R('🧸','Juguete sorpresa',680)],
+      rewards:[R('📺','Tarde de caricaturas',200), R('🍦','Un helado',350), R('🏞️','Salida al parque',500), R('🎬','Noche de película',600), R('🧸','Juguete sorpresa',680),
+               R('🎮','Videojuego nuevo',1500), R('🚲','Bicicleta',2500), R('🎢','Día en parque de diversiones',3000)],
       cycle:{start:todayStr(), rewards:{}},
       history:[]
     },
@@ -165,6 +166,7 @@ function migrate(){
     if (!Array.isArray(t.who)) t.who = [];
     delete t.period;
   });
+  (S.cfg.rewards || []).forEach(r => { if (!Array.isArray(r.who)) r.who = []; });
 }
 migrate();
 
@@ -223,6 +225,33 @@ function shares(p = cur(), d = todayStr()){
   raw.slice().sort((a,b) => (b.v % 1) - (a.v % 1)).slice(0, 100 - sum).forEach(r => out[r.id]++);
   return out;
 }
+
+/* ---------- premios y alcancía ----------
+   · Cada estrella aprobada entra a la alcancía del niño y se queda ahí semana tras semana.
+   · Cuando papá o mamá entregan un premio, sus estrellas salen de la alcancía (registro "redeem").
+   · Las estrellas que no se usan se siguen juntando para premios grandes (más de 700 ⭐ = más de una semana).
+   · El nivel no baja al canjear: se calcula con todas las estrellas ganadas. */
+const WEEK_MAX = 700;
+const allEntries = p => Object.entries(p.log || {}).flatMap(([d, l]) => Object.entries(l).map(([k, x]) => ({d, k, x})));
+const spent = p => allEntries(p).filter(e => e.x.s === 'redeem').reduce((a, e) => a + (e.x.cost || 0), 0);
+const prizeReqs = p => allEntries(p).filter(e => e.x.s === 'reqprize');
+const reserved = p => prizeReqs(p).reduce((a, e) => a + (e.x.cost || 0), 0);
+const wallet = p => Math.max(0, xp(p) - spent(p));                 // estrellas en la alcancía
+const available = p => Math.max(0, wallet(p) - reserved(p));        // sin contar las ya pedidas
+const rewardsFor = p => S.cfg.rewards.filter(r => forKid(r, p)).sort((a, b) => a.cost - b.cost);
+const redeemed = p => allEntries(p).filter(e => e.x.s === 'redeem').sort((a, b) => (b.x.at || 0) - (a.x.at || 0));
+function weeklyAvg(p){      // estrellas por semana que suele juntar (últimas 4 semanas; mínimo realista para no prometer de más)
+  const from = addDays(todayStr(), -27), days = Math.min(28, Math.max(7, diffDays(p.created || from, todayStr()) + 1));
+  return Math.max(100, Math.round(pointsBetween(p, from) / days * 7));
+}
+const weeksFor = (p, need) => Math.max(1, Math.ceil(need / weeklyAvg(p)));
+const plural = (n, a, b) => n === 1 ? a : b;
+function deliverPrize(p, r, fromReq){
+  if (fromReq){ fromReq.s = 'redeem'; fromReq.at = now(); fromReq.date = todayStr(); }
+  else dayLog(p)['red-' + uid()] = {s:'redeem', rewardId:r.id || null, name:r.name, emoji:r.emoji, cost:r.cost, at:now(), date:todayStr()};
+  cyc().rewards = cyc().rewards || {}; cyc().rewards[p.id] = {emoji:r.emoji, name:r.name, date:todayStr()}; touchCfg();
+}
+let lastDel = null;   // para "Deshacer"
 
 /* ---------- semana de 7 días (con fecha de inicio) ---------- */
 const cyc = () => S.cfg.cycle;
@@ -406,7 +435,7 @@ function merge(a, b){
   out.profiles = Object.values(map);
   return out;
 }
-const busyUI = () => { const el = document.activeElement; return game || editor || (modal && modal.type === 'taskedit') || (el && /INPUT|SELECT|TEXTAREA/.test(el.tagName)); };
+const busyUI = () => { const el = document.activeElement; return game || editor || (modal && (modal.type === 'taskedit' || modal.type === 'rwedit')) || (el && /INPUT|SELECT|TEXTAREA/.test(el.tagName)); };
 async function sync(manual){
   if (!cloudOn() || syncing) return;
   syncing = true; syncMsg = '🔄 Sincronizando…'; updSync();
@@ -538,6 +567,9 @@ function onWheel(id, v){
     if (id === 'w-dur') t.minutes = v;
     const el = document.getElementById('te-sum'); if (el) el.innerHTML = teSummary(t);
   }
+  if (modal.type === 'rwedit' && id === 'w-cost'){
+    modal.r.cost = v; const el = document.getElementById('rw-sum'); if (el) el.innerHTML = rwSummary(modal.r);
+  }
   if (modal.type === 'adjust'){
     modal.newMin = v;
     const el = document.getElementById('adj-info'), p = cur(); if (el && p && p.run) el.innerHTML = adjInfo(p, v);
@@ -572,6 +604,54 @@ function taskEditHTML(){
   <button class="btn ok big" style="margin-top:16px" data-a="te-save">💾 Guardar tarea</button>
   ${isNew ? '' : `<button class="btn red small" style="width:100%;margin-top:10px" data-a="te-del">${armed === 'tedel' ? 'Toca otra vez para borrar la tarea' : '🗑️ Borrar tarea'}</button>`}`;
 }
+const REWARD_EMOJIS = ['🎁','🍦','🍕','🍫','📺','🎮','🎬','🧸','🏞️','🎢','🚲','⚽','🏊','🎨','📚','🛹','🎧','🦄','🐶','👟','🏕️','✈️','🎂','💵'];
+const COST_VALUES = [...Array(70).keys()].map(k => (k + 1) * 10).concat([...Array(86).keys()].map(k => 750 + k * 50));
+const newReward = () => ({id:null, emoji:'🎁', name:'', cost:300, who:[]});
+const rwSummary = r => { const d = Math.ceil(r.cost / 100), w = Math.ceil(r.cost / WEEK_MAX);
+  return `⭐ <b>${r.cost}</b> · ${r.cost <= WEEK_MAX ? `🎁 premio de la semana` : `🏆 premio grande`} · al menos <b>${d}</b> ${plural(d, 'día perfecto', 'días perfectos')}${w > 1 ? ` (~${w} semanas)` : ''}`; };
+function rewardEditHTML(){
+  const r = modal.r, isNew = !r.id;
+  return `<div class="mhead"><h2>${isNew ? '➕ Nuevo premio' : '✏️ Editar premio'}</h2><button class="icon" data-a="rw-back" aria-label="Cerrar">✖️</button></div>
+  <div class="tepreview"><span class="te">${r.emoji}</span><div><b>${esc(r.name) || 'Nombre del premio'}</b><br><small id="rw-sum" class="muted">${rwSummary(r)}</small></div></div>
+  ${modal.err ? `<p class="warn">${modal.err}</p>` : ''}
+  <div class="lbl">Nombre</div>
+  <input id="rw-name" maxlength="30" placeholder="Ej. Ir al cine, Bicicleta…" value="${esc(r.name)}" style="width:100%">
+  <div class="lbl">Ícono</div>
+  <div class="emojis">${REWARD_EMOJIS.map(e => `<button class="${r.emoji === e ? 'on' : ''}" data-a="rw-emoji" data-id="${e}">${e}</button>`).join('')}</div>
+  <div class="lbl">⭐ ¿Cuántas estrellas cuesta? <small class="muted">desliza · un día perfecto da 100 ⭐ y una semana hasta 700 ⭐</small></div>
+  <div class="wheels">${wheel('w-cost', COST_VALUES, r.cost, v => v + ' ⭐')}</div>
+  <p class="muted" style="font-size:13px">Si cuesta más de 700 ⭐ es un <b>premio grande</b>: el niño junta las estrellas de varias semanas en su alcancía.</p>
+  <div class="lbl">🧒 ¿Para quién?</div>
+  <div class="chips"><button class="chipb ${!r.who.length ? 'on' : ''}" data-a="rw-who" data-id="all">Todos</button>${profiles().map(p => `<button class="chipb ${r.who.includes(p.id) ? 'on' : ''}" data-a="rw-who" data-id="${p.id}">${avatarSVG(p.av, 22)} ${esc(p.name)}</button>`).join('')}</div>
+  <button class="btn ok big" style="margin-top:16px" data-a="rw-save">💾 Guardar premio</button>
+  ${isNew ? '' : `<button class="btn red small" style="width:100%;margin-top:10px" data-a="rw-del">${armed === 'rwdel' ? 'Toca otra vez para borrar el premio' : '🗑️ Borrar premio'}</button>`}`;
+}
+/* ---------- deslizar a la izquierda para eliminar ---------- */
+const swipeRow = (kind, id, content, openAction) => `<li class="swipe" data-kind="${kind}" data-id="${id}">
+  <div class="sw-actions"><button class="sw-del" data-a="sw-del" data-id="${kind}|${id}">🗑️<br>Eliminar</button></div>
+  <div class="sw-content" data-a="${openAction}" data-id="${id}">${content}</div></li>`;
+let swp = null, swSuppress = false;
+const closeSwipes = keep => document.querySelectorAll('.swipe.open').forEach(li => { if (li !== keep) li.classList.remove('open'); });
+document.addEventListener('pointerdown', e => {
+  const c = e.target.closest('.sw-content');
+  if (!c){ if (!e.target.closest('.sw-del')) closeSwipes(); return; }
+  swp = {c, li:c.parentElement, x:e.clientX, y:e.clientY, dx:0, moved:false, wasOpen:c.parentElement.classList.contains('open')};
+});
+document.addEventListener('pointermove', e => {
+  if (!swp) return;
+  const dx = e.clientX - swp.x, dy = e.clientY - swp.y;
+  if (!swp.moved){ if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; if (Math.abs(dy) > Math.abs(dx)){ swp = null; return; } swp.moved = true; closeSwipes(swp.li); swp.c.style.transition = 'none'; }
+  const t = Math.max(-130, Math.min(0, (swp.wasOpen ? -104 : 0) + dx)); swp.dx = t; swp.c.style.transform = `translateX(${t}px)`;
+});
+const endSwipe = () => {
+  if (!swp) return; const s = swp; swp = null;
+  if (!s.moved) return;
+  s.c.style.transition = ''; s.c.style.transform = '';
+  s.li.classList.toggle('open', s.dx < -50); if (s.dx < -50) sfx('pop');
+  swSuppress = true; setTimeout(() => swSuppress = false, 80);
+};
+document.addEventListener('pointerup', endSwipe);
+document.addEventListener('pointercancel', endSwipe);
 const adjInfo = (p, v) => { const el = now() - p.run.start, left = Math.max(60000, v*60000 - el); return `Nuevo tiempo total: <b>${v} min</b> · quedarán <b>${mmss(left)}</b>`; };
 
 /* ================= PANTALLAS ================= */
@@ -633,7 +713,7 @@ function homeHTML(){
   </section>
   <nav class="tabs">
     <button class="${tab==='misiones'?'on':''}" data-a="tab" data-id="misiones">⏱️ Misiones</button>
-    <button class="${tab==='premios'?'on':''}" data-a="tab" data-id="premios">🎁 Cofre semanal</button>
+    <button class="${tab==='premios'?'on':''}" data-a="tab" data-id="premios">🐷 Premios</button>
   </nav>
   ${tab === 'misiones' ? missionsHTML(p, sh) : chestHTML(p)}
   <footer>
@@ -665,18 +745,29 @@ function missionsHTML(p, sh){
 }
 
 function chestHTML(p){
-  const pts = cyclePoints(p), left = Math.max(0, 7 - Math.max(dayN(), 0)), rw = (cyc().rewards || {})[p.id];
-  const past = S.cfg.history.filter(h => h.rewards && h.rewards[p.id]).slice(0, 4);
-  return `<section class="card chest"><span class="bigE">🧰</span><div>Puntos de esta semana</div><b>⭐ ${pts} / 700</b>
-    <div style="font-weight:800;margin-top:6px">${left ? `Faltan ${left} ${left === 1 ? 'día' : 'días'} para abrir el cofre (${niceDate(cycleEnd(), {weekday:'long', day:'numeric'})})` : '¡Se abre el cofre! Tus papás deciden tu premio 🎉'}</div></section>
-  ${rw ? `<div class="card" style="text-align:center"><div style="font-size:48px">${rw.emoji}</div><b>Premio de esta semana: ${esc(rw.name)}</b></div>` : ''}
-  <h3 class="per">🎯 Metas de la semana</h3>
-  ${S.cfg.rewards.slice().sort((a,b) => a.cost - b.cost).map(r => { const got = pts >= r.cost; return `
-    <div class="tier ${got ? 'got' : ''}"><span class="re">${r.emoji}</span><div><b>${esc(r.name)}</b>
-      <div class="bar"><i style="width:${Math.min(100, pts/r.cost*100)}%"></i></div>
-      <small class="muted">${got ? '¡Meta alcanzada! ✅' : `${pts} / ${r.cost} ⭐`}</small></div></div>`; }).join('')}
-  <p class="muted" style="text-align:center">Al terminar los 7 días tus papás revisan tus puntos y deciden tu premio.</p>
-  ${past.length ? `<h3 class="per">📜 Premios anteriores</h3>${past.map(h => `<div class="tier got"><span class="re">${h.rewards[p.id].emoji}</span><div><b>${esc(h.rewards[p.id].name)}</b><br><small class="muted">${niceDate(h.start, {day:'numeric', month:'short'})} – ${niceDate(h.end, {day:'numeric', month:'short'})} · ⭐ ${pointsBetween(p, h.start, h.end)}</small></div></div>`).join('')}` : ''}`;
+  const avail = available(p), w = wallet(p), wk = cyclePoints(p), reqs = prizeReqs(p), rs = rewardsFor(p);
+  const small = rs.filter(r => r.cost <= WEEK_MAX), big = rs.filter(r => r.cost > WEEK_MAX), goal = rs.find(r => r.id === p.goal);
+  const left = Math.max(0, 7 - Math.max(dayN(), 0)), got = redeemed(p).slice(0, 6);
+  const card = r => {
+    const ok = avail >= r.cost, asked = reqs.some(e => e.x.rewardId === r.id), need = r.cost - avail, wks = weeksFor(p, need), isGoal = goal && goal.id === r.id;
+    return `<div class="tier ${ok ? 'got' : ''} ${isGoal ? 'goal' : ''}"><span class="re">${r.emoji}</span>
+      <div><b>${esc(r.name)}</b> <small class="muted">· ⭐ ${r.cost}</small>
+        <div class="bar"><i style="width:${Math.min(100, avail / r.cost * 100)}%"></i></div>
+        <small class="muted">${asked ? '⏳ Pedido: esperando a papá o mamá' : ok ? '¡Ya te alcanza! ✅' : `Te faltan ${need} ⭐ · ~${wks} ${plural(wks, 'semana', 'semanas')}`}</small></div>
+      <div class="tact">${ok && !asked ? `<button class="btn small ok" data-a="ask-prize" data-id="${r.id}">Pedir</button>` : ''}
+        ${!ok && !isGoal ? `<button class="chipb small" data-a="set-goal" data-id="${r.id}">🎯 Meta</button>` : ''}</div></div>`;
+  };
+  return `<section class="card chest"><span class="bigE">🐷</span><div>Mi alcancía</div><b>⭐ ${avail}</b>
+    ${reserved(p) ? `<div style="font-weight:700;font-size:13px">(${reserved(p)} ⭐ apartadas en premios pedidos)</div>` : ''}
+    <div style="font-weight:700;margin-top:6px">Esta semana ganaste ⭐ ${wk} · ${left ? `faltan ${left} ${plural(left, 'día', 'días')}` : 'la semana terminó'}</div>
+    <div style="font-size:13px;margin-top:4px">Las estrellas que no uses se guardan para premios más grandes 🏆</div></section>
+  ${goal ? `<section class="card goalcard"><div class="row"><b>🎯 Mi meta: ${goal.emoji} ${esc(goal.name)}</b><button class="link" data-a="set-goal" data-id="">Quitar</button></div>
+    <div class="bar big"><i style="width:${Math.min(100, avail / goal.cost * 100)}%"></i></div>
+    <small class="muted">${avail >= goal.cost ? '¡Ya juntaste todas las estrellas! Pídelo 🎉' : `${avail} de ${goal.cost} ⭐ · te faltan ${goal.cost - avail} (~${weeksFor(p, goal.cost - avail)} ${plural(weeksFor(p, goal.cost - avail), 'semana', 'semanas')})`}</small></section>` : ''}
+  ${small.length ? `<h3 class="per">🎁 Premios de la semana <small class="muted">(hasta 700 ⭐)</small></h3>${small.map(card).join('')}` : ''}
+  ${big.length ? `<h3 class="per">🏆 Premios grandes <small class="muted">(se juntan en varias semanas)</small></h3>${big.map(card).join('')}` : ''}
+  ${!rs.length ? `<div class="card">Aún no hay premios. Papá o mamá los pueden crear en 🔒 Papás.</div>` : ''}
+  ${got.length ? `<h3 class="per">📜 Premios recibidos</h3>${got.map(e => `<div class="tier got"><span class="re">${e.x.emoji}</span><div><b>${esc(e.x.name)}</b><br><small class="muted">${niceDate(e.x.date || e.d, {day:'numeric', month:'short'})} · usó ${e.x.cost} ⭐</small></div></div>`).join('')}` : ''}`;
 }
 
 /* ---------- editor de avatar ---------- */
@@ -886,6 +977,7 @@ function modalHTML(){
         <button class="link" data-a="close">Cancelar</button>`}`;
       break;
     case 'taskedit': mid = false; inner = taskEditHTML(); break;
+    case 'rwedit': mid = false; inner = rewardEditHTML(); break;
   }
   const still = modal.type === lastModalType ? 'still' : '';
   return `<div class="overlay ${mid ? 'mid' : ''} ${still}"><div class="modal ${mid ? 'center' : ''}">${inner}</div></div>`;
@@ -903,30 +995,38 @@ function parentHTML(){
       <button class="btn small grey" data-a="reject" data-id="${p.id}|${d}|${tid}">No la hizo</button></li>`).join('')}</ul>
     <div class="form"><button class="btn ok small" data-a="approve-all">Aprobar todas</button></div>` : '<p class="muted">No hay misiones pendientes.</p>'}
 
+  ${(() => { const rq = profiles().flatMap(p => prizeReqs(p).map(e => ({p, ...e}))); return rq.length ? `<h4>🎁 Premios pedidos (${rq.length})</h4>
+    <ul class="plist">${rq.map(({p, d, k, x}) => `<li><span>${avatarSVG(p.av, 30)} <b>${esc(p.name)}</b> pide ${x.emoji} <b>${esc(x.name)}</b> <small>· ${x.cost} ⭐ · alcancía ${wallet(p)} ⭐</small></span>
+      <button class="btn small ok" data-a="req-ok" data-id="${p.id}|${d}|${k}">Entregar</button><button class="btn small grey" data-a="req-no" data-id="${p.id}|${d}|${k}">Ahora no</button></li>`).join('')}</ul>` : ''; })()}
+
   <h4>📅 Semana: ${niceDate(cyc().start, {day:'numeric', month:'short'})} – ${niceDate(cycleEnd(), {day:'numeric', month:'short'})} · ${n < 1 ? 'empieza mañana' : n <= 7 ? `día ${n} de 7` : `terminó hace ${n - 7} ${n - 7 === 1 ? 'día' : 'días'}`}</h4>
-  ${profiles().length ? profiles().map(p => { const rw = (cyc().rewards || {})[p.id], full = cycleDays().filter(d => dayFull(p, d)).length;
-    return `<div class="weekbox"><div class="row" style="font-size:15px"><b>${esc(p.name)}</b><span>⭐ ${cyclePoints(p)} · 🔥 ${full}/7</span></div>
-      ${rw ? `<p class="good">Premio: ${rw.emoji} ${esc(rw.name)}</p>` : `<div class="form"><select id="rw-${p.id}"><option value="">Elegir de la lista…</option>${S.cfg.rewards.slice().sort((a,b)=>a.cost-b.cost).map(r => `<option value="${r.id}">${r.emoji} ${esc(r.name)} (${r.cost}⭐)${cyclePoints(p) >= r.cost ? ' ✅' : ''}</option>`).join('')}</select>
-      <input id="rc-${p.id}" placeholder="…o escriban otro premio"><button class="btn small ok" data-a="give" data-id="${p.id}">Dar premio</button></div>`}</div>`; }).join('') : '<p class="muted">Aún no hay héroes.</p>'}
+  ${profiles().length ? profiles().map(p => { const full = cycleDays().filter(d => dayFull(p, d)).length, av = available(p);
+    return `<div class="weekbox"><div class="row" style="font-size:15px"><b>${esc(p.name)}</b><span>⭐ ${cyclePoints(p)} esta semana · 🐷 ${av} en alcancía · 🔥 ${full}/7</span></div>
+      <div class="form"><select id="rw-${p.id}"><option value="">Entregar un premio…</option>${rewardsFor(p).map(r => `<option value="${r.id}">${r.emoji} ${esc(r.name)} (${r.cost}⭐)${av >= r.cost ? ' ✅' : ` — faltan ${r.cost - av}`}</option>`).join('')}</select>
+      <input id="rc-${p.id}" placeholder="…u otro premio"><input id="rs-${p.id}" class="num" type="number" min="0" max="9999" placeholder="⭐">
+      <button class="btn small ok" data-a="give" data-id="${p.id}">Entregar</button></div></div>`; }).join('') : '<p class="muted">Aún no hay héroes.</p>'}
   ${canReset() ? `<button class="btn small" style="width:100%" data-a="reset-week">${conf('week') ? 'Toca otra vez: nueva semana (los niveles se conservan)' : '🔁 Reiniciar: empezar nueva semana'}</button>`
     : `<p class="muted" style="font-size:13px">🔁 Podrán reiniciar la semana a partir del ${niceDate(cycleEnd(), {weekday:'long', day:'numeric', month:'short'})} (cada 7 días). Al reiniciar se conservan los niveles y el avatar.</p>`}
   ${S.cfg.history.length ? `<p class="muted" style="font-size:13px">Semanas anteriores: ${S.cfg.history.slice(0,4).map(h => `${niceDate(h.start, {day:'numeric', month:'short'})}–${niceDate(h.end, {day:'numeric', month:'short'})}`).join(' · ')}</p>` : ''}
 
   <h4>📋 Tareas y horarios (cada día suma 100 ⭐ por hijo)</h4>
   <p class="muted" style="font-size:13px">Toca una tarea para cambiar su nombre, hora, días, tiempo o para quién es.</p>
-  <ul class="plist tlist">${tasks().slice().sort((a,b) => minOf(a.time) - minOf(b.time)).map(t => `<li class="tline" data-a="te-open" data-id="${t.id}">
+  <p class="muted" style="font-size:13px">👈 Desliza una tarea a la izquierda para eliminarla.</p>
+  <ul class="plist tlist">${tasks().slice().sort((a,b) => minOf(a.time) - minOf(b.time)).map(t => swipeRow('task', t.id, `
     <div class="trow"><span><b class="ttime">${t.time}</b> ${t.emoji} <b>${esc(t.name)}</b></span><span class="chip small">⏱️ ${t.minutes} min ✏️</span></div>
-    <small>${daysText(t.days)} · ${'★'.repeat(t.weight || 1)} · ${esc(whoText(t.who))}</small></li>`).join('')}</ul>
+    <small>${daysText(t.days)} · ${'★'.repeat(t.weight || 1)} · ${esc(whoText(t.who))}</small>`, 'te-open')).join('')}</ul>
   <button class="btn ok" style="width:100%;margin-top:8px" data-a="te-new">➕ Nueva tarea</button>
   <p class="muted" style="font-size:13px">Si se acaba el tiempo, el monstruo quita la mitad de los puntos de esa misión. Durante una misión también pueden ajustar el tiempo con "🔒 Papás: ajustar tiempo".</p>
 
-  <h4>🎯 Metas semanales (máximo 700 ⭐ por semana)</h4>
-  <ul class="plist">${S.cfg.rewards.map(r => `<li><span>${r.emoji} ${esc(r.name)} <small>· ${r.cost}⭐</small></span><button class="del" data-a="del-rew" data-id="${r.id}">🗑️</button></li>`).join('')}</ul>
-  <div class="form"><input id="nr-e" class="emo" placeholder="🎁" maxlength="4"><input id="nr-n" placeholder="Nuevo premio" maxlength="30">
-    <input id="nr-c" class="num" type="number" min="1" max="700" value="400"><button class="btn small" data-a="add-rew">Agregar</button></div>
+  <h4>🎁 Premios y estrellas</h4>
+  <p class="muted" style="font-size:13px">Ustedes deciden cuántas estrellas cuesta cada premio. Las que el niño no usa se juntan en su alcancía para premios grandes. Toca un premio para editarlo o deslízalo a la izquierda para eliminarlo.</p>
+  <ul class="plist tlist">${S.cfg.rewards.slice().sort((a,b) => a.cost - b.cost).map(r => swipeRow('reward', r.id, `
+    <div class="trow"><span>${r.emoji} <b>${esc(r.name)}</b></span><span class="chip small">⭐ ${r.cost} ✏️</span></div>
+    <small>${r.cost <= WEEK_MAX ? '🎁 De la semana' : `🏆 Grande · ~${Math.ceil(r.cost / WEEK_MAX)} semanas o más`} · ${esc(whoText(r.who))}</small>`, 'rw-open')).join('')}</ul>
+  <button class="btn ok" style="width:100%;margin-top:8px" data-a="rw-new">➕ Nuevo premio</button>
 
   <h4>🧒 Héroes</h4>
-  <ul class="plist">${profiles().length ? profiles().map(p => `<li><span>${avatarSVG(p.av, 30)} ${esc(p.name)} <small>· Nivel ${level(p)}/7 · ${xp(p)}⭐ total</small></span>
+  <ul class="plist">${profiles().length ? profiles().map(p => `<li><span>${avatarSVG(p.av, 30)} ${esc(p.name)} <small>· Nivel ${level(p)}/7 · ${xp(p)}⭐ ganadas · 🐷 ${wallet(p)}</small></span>
     <button class="btn small ok" data-a="pts" data-id="${p.id}|10">+10</button><button class="btn small grey" data-a="pts" data-id="${p.id}|-10">−10</button>
     <button class="del" data-a="del-prof" data-id="${p.id}">${conf('prof'+p.id) ? '¿Seguro? 🗑️' : '🗑️'}</button></li>`).join('') : '<li><span>Aún no hay héroes</span></li>'}</ul>
 
@@ -972,7 +1072,9 @@ const findP = id => profiles().find(x => x.id === id);
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   const a = el.dataset.a, id = el.dataset.id;
-  if (!['del-prof','reset','run-cancel','reset-week','te-del'].includes(a)) armed = null;
+  if (swSuppress){ e.preventDefault(); return; }                                   // venía de deslizar, no es un toque
+  const openRow = el.closest('.swipe.open'); if (openRow && a !== 'sw-del'){ openRow.classList.remove('open'); return; }
+  if (!['del-prof','reset','run-cancel','reset-week','te-del','rw-del'].includes(a)) armed = null;
   const p = cur();
   switch (a){
     case 'pick-profile': D.current = id; saveDevice(); view = 'home'; tab = 'misiones'; break;
@@ -1036,12 +1138,28 @@ document.addEventListener('click', e => {
     case 'reject': { const [pid,d,tid] = id.split('|'); reject(pid, d, tid); modal.msg = 'Misión regresada: el niño puede volver a intentarla'; save(); break; }
     case 'give': {
       const q = findP(id); if (!q) return;
-      const r = S.cfg.rewards.find(k => k.id === val('rw-'+id)), custom = val('rc-'+id).trim();
-      const reward = custom ? {emoji:'🎁', name:custom} : r ? {emoji:r.emoji, name:r.name} : null;
-      if (!reward){ flash('Elijan o escriban un premio'); return; }
-      cyc().rewards = cyc().rewards || {}; cyc().rewards[id] = {...reward, date:todayStr()}; touchCfg();
-      modal.msg = `Premio para ${q.name}: ${reward.emoji} ${reward.name} ✅`; save(); break;
+      const r = S.cfg.rewards.find(k => k.id === val('rw-'+id)), custom = val('rc-'+id).trim(), cst = Math.max(0, parseInt(val('rs-'+id)) || 0);
+      const prize = custom ? {emoji:'🎁', name:custom, cost:cst} : r ? {id:r.id, emoji:r.emoji, name:r.name, cost:r.cost} : null;
+      if (!prize){ flash('Elijan un premio o escriban otro'); return; }
+      if (available(q) < prize.cost){ modal.msg = `⚠️ A ${esc(q.name)} le faltan ${prize.cost - available(q)} ⭐ para ${prize.emoji} ${esc(prize.name)}.`; break; }
+      deliverPrize(q, prize); save(); sfx('ok');
+      modal.msg = `🎁 Entregado a ${esc(q.name)}: ${prize.emoji} ${esc(prize.name)} (−${prize.cost} ⭐) ✅`; break;
     }
+    case 'req-ok': case 'req-no': {
+      const [pid, d, k] = id.split('|'), q = findP(pid), x = q && ((q.log || {})[d] || {})[k]; if (!x) break;
+      if (a === 'req-no'){ x.s = 'rejected'; x.at = now(); modal.msg = `Premio no entregado; las ⭐ siguen en la alcancía de ${esc(q.name)}`; }
+      else if (wallet(q) < x.cost){ modal.msg = `⚠️ A ${esc(q.name)} le faltan ${x.cost - wallet(q)} ⭐`; break; }
+      else { deliverPrize(q, x, x); sfx('ok'); modal.msg = `🎁 Entregado a ${esc(q.name)}: ${x.emoji} ${esc(x.name)} ✅`; }
+      save(); break;
+    }
+    case 'ask-prize': {
+      const r = S.cfg.rewards.find(k => k.id === id); if (!r || !p) break;
+      if (available(p) < r.cost){ flash(`Te faltan ${r.cost - available(p)} ⭐`); return; }
+      dayLog(p)['req-' + uid()] = {s:'reqprize', rewardId:r.id, name:r.name, emoji:r.emoji, cost:r.cost, at:now()};
+      save(); sfx('end'); burst(innerWidth/2, innerHeight/2, 16); speak('¡Pediste ' + r.name + '! Papá o mamá te lo van a entregar');
+      flash('⏳ ¡Pedido! Papá o mamá lo entregan'); break;
+    }
+    case 'set-goal': p.goal = id || null; touchP(p); save(); if (id) sfx('pop'); break;
     case 'reset-week':
       if (!canReset()) break;
       if (armed !== 'week'){ armed = 'week'; break; }
@@ -1065,12 +1183,30 @@ document.addEventListener('click', e => {
     case 'te-del':
       if (armed !== 'tedel'){ armed = 'tedel'; break; }
       armed = null; S.cfg.tasks = tasks().filter(t => t.id !== modal.t.id); touchCfg(); save(); modal = {type:'parent', msg:'Tarea borrada'}; break;
-    case 'add-rew': {
-      const n = val('nr-n').trim(); if (!n) return;
-      S.cfg.rewards.push({id:uid(), emoji:val('nr-e').trim() || '🎁', name:n, cost:Math.max(1, Math.min(700, parseInt(val('nr-c')) || 400))});
-      touchCfg(); modal.msg = 'Meta agregada ✅'; save(); break;
+    case 'rw-new': modal = {type:'rwedit', r:newReward()}; break;
+    case 'rw-open': { const r = S.cfg.rewards.find(x => x.id === id); if (r) modal = {type:'rwedit', r:clone(r)}; break; }
+    case 'rw-back': modal = {type:'parent'}; break;
+    case 'rw-emoji': modal.r.emoji = id; sfx('pop'); break;
+    case 'rw-who': { const w = modal.r.who; modal.r.who = id === 'all' ? [] : w.includes(id) ? w.filter(x => x !== id) : [...w, id]; break; }
+    case 'rw-save': {
+      const r = modal.r; r.name = (r.name || '').trim(); r.cost = wheelVals['w-cost'] || r.cost;
+      if (!r.name){ modal.err = 'Escribe el nombre del premio.'; break; }
+      if (r.id){ const i = S.cfg.rewards.findIndex(x => x.id === r.id); if (i >= 0) S.cfg.rewards[i] = r; }
+      else { r.id = uid(); S.cfg.rewards.push(r); }
+      touchCfg(); save(); sfx('ok'); modal = {type:'parent', msg:`${r.emoji} "${esc(r.name)}" guardado: ${r.cost} ⭐ ✅`}; break;
     }
-    case 'del-rew': S.cfg.rewards = S.cfg.rewards.filter(r => r.id !== id); touchCfg(); save(); break;
+    case 'rw-del':
+      if (armed !== 'rwdel'){ armed = 'rwdel'; break; }
+      armed = null; S.cfg.rewards = S.cfg.rewards.filter(x => x.id !== modal.r.id); touchCfg(); save(); modal = {type:'parent', msg:'Premio borrado'}; break;
+    case 'sw-del': {
+      const [kind, did] = id.split('|'), list = kind === 'task' ? S.cfg.tasks : S.cfg.rewards, i = list.findIndex(x => x.id === did); if (i < 0) break;
+      const item = list[i]; list.splice(i, 1); lastDel = {kind, item, i}; touchCfg(); save(); sfx('bad');
+      modal.msg = `🗑️ ${kind === 'task' ? 'Tarea' : 'Premio'} "${esc(item.name)}" ${kind === 'task' ? 'eliminada' : 'eliminado'} <button class="link undo" data-a="undo-del">↩️ Deshacer</button>`; break;
+    }
+    case 'undo-del': {
+      if (!lastDel) break; const list = lastDel.kind === 'task' ? S.cfg.tasks : S.cfg.rewards;
+      list.splice(Math.min(lastDel.i, list.length), 0, lastDel.item); modal.msg = `↩️ "${esc(lastDel.item.name)}" recuperado`; lastDel = null; touchCfg(); save(); break;
+    }
     case 'pts': { const [pid, n] = id.split('|'), q = findP(pid); if (q){ adjustPoints(q, +n); save(); } break; }
     case 'del-prof':
       if (armed !== 'prof'+id){ armed = 'prof'+id; break; }
@@ -1101,6 +1237,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   if (e.target.id === 'ed-name' && editor) editor.name = e.target.value;
   if (e.target.id === 'te-name' && modal && modal.type === 'taskedit') modal.t.name = e.target.value;
+  if (e.target.id === 'rw-name' && modal && modal.type === 'rwedit') modal.r.name = e.target.value;
   if (e.target.id === 'au-email') authEmail = e.target.value.trim();
 });
 document.addEventListener('change', e => {
