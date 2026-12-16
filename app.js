@@ -361,7 +361,11 @@ function initAuth(){
     const was = authUser && authUser.id;
     authUser = session ? session.user : null; authReady = true;
     if (ev === 'PASSWORD_RECOVERY'){ recovery = true; view = 'auth'; authMode = 'newpass'; }
-    if (authUser && authUser.id !== was && !recovery){ if (view === 'auth') view = cur() ? 'home' : 'profiles'; setTimeout(() => sync(), 0); }
+    if (authUser && authUser.id !== was && !recovery){
+      if (D.owner && D.owner !== authUser.id){ S = defaults(); saveLocal(); D.current = null; D.lastSync = 0; }   // otra familia: no mezclar datos
+      D.owner = authUser.id; saveDevice();
+      if (view === 'auth') view = cur() ? 'home' : 'profiles'; setTimeout(() => sync(), 0);
+    }
     if (!game && !editor && !busyUI()) render();
   });
   // llegó desde el correo de confirmación
@@ -427,6 +431,17 @@ function syncText(){
   return D.lastSync ? '☁️ Guardado ' + new Date(D.lastSync).toLocaleTimeString('es-MX', {hour:'2-digit', minute:'2-digit'}) : '☁️ Conectado';
 }
 function updSync(){ document.querySelectorAll('.sync').forEach(el => el.textContent = syncText()); }
+
+/* ---------- cerrar sesión ---------- */
+async function logout(){
+  modal = {type:'logout', busy:true}; render();
+  try { await sync(); } catch(e){}                       // sube lo último antes de salir
+  try { await sb.auth.signOut(); } catch(e){}
+  authUser = null; S = defaults(); saveLocal();          // el juego queda guardado en la cuenta, no en este dispositivo
+  D.current = null; D.owner = null; D.lastSync = 0; D.skipAuth = false; saveDevice();
+  modal = null; game = null; editor = null; view = 'auth'; authMode = 'login'; authErr = ''; authMsg = '👋 Sesión cerrada. Tu juego quedó guardado en tu cuenta.';
+  render();
+}
 
 /* ---------- pantalla de cuenta (iniciar sesión / crear cuenta / recuperar) ---------- */
 let authMode = 'login', authMsg = '', authErr = '', authBusy = false;
@@ -567,7 +582,9 @@ function profilesHTML(){
       ${avatarSVG(p.av, 110)}<b>${esc(p.name)}</b><small>${theme(p).icon} Nivel ${level(p)} · ⭐ ${cyclePoints(p)}</small></button>`).join('')}
     <button class="pcard add" data-a="new-profile">🧱<b>Crear héroe</b></button>
   </div>
-  <footer><button class="link" data-a="parent">🔒 Papás</button><span class="link sync">${syncText()}</span></footer>`;
+  <footer><button class="link" data-a="parent">🔒 Papás</button><span class="link sync">${syncText()}</span></footer>
+  ${authUser ? `<div class="acct"><span>👤 ${esc(authUser.email)}</span><button class="btn small grey" data-a="logout">🚪 Cerrar sesión</button></div>`
+    : sb ? `<div class="acct"><span>📱 Sin cuenta</span><button class="btn small" data-a="go-auth">Iniciar sesión</button></div>` : ''}`;
 }
 
 function pendingList(){
@@ -862,6 +879,12 @@ function modalHTML(){
       break;
     }
     case 'parent': mid = false; inner = parentHTML(); break;
+    case 'logout':
+      inner = `<div class="giant" style="font-size:56px">🚪</div><h2>¿Cerrar sesión?</h2>
+        <p>${authUser ? `Cuenta: <b>${esc(authUser.email)}</b><br>` : ''}Tu juego, niveles y tareas quedan guardados en tu cuenta. Para volver a jugar en este dispositivo hay que iniciar sesión otra vez.</p>
+        ${modal.busy ? `<p class="muted">Guardando y cerrando sesión…</p>` : `<button class="btn red big" data-a="logout-yes">Sí, cerrar sesión</button>
+        <button class="link" data-a="close">Cancelar</button>`}`;
+      break;
     case 'taskedit': mid = false; inner = taskEditHTML(); break;
   }
   const still = modal.type === lastModalType ? 'still' : '';
@@ -912,7 +935,7 @@ function parentHTML(){
     <div class="form cloudf"><input id="sv-url" placeholder="Project URL (https://xxxx.supabase.co)" value="${esc(D.server.url)}"><input id="sv-key" placeholder="anon public key" value="${esc(D.server.key)}"><button class="btn small ok" data-a="server-save">Guardar servidor</button></div>`
   : authUser ? `<p class="good">✅ Sesión iniciada como <b>${esc(authUser.email)}</b></p><p class="muted sync" style="font-size:13px">${syncText()}</p>
     <div class="form"><button class="btn small" data-a="cloud-now">☁️ Sincronizar ahora</button><button class="btn small grey" data-a="auth-change">🔑 Cambiar contraseña</button>
-    <button class="btn small grey" data-a="logout">${conf('logout') ? 'Toca otra vez para cerrar sesión' : '🚪 Cerrar sesión'}</button></div>`
+    <button class="btn small grey" data-a="logout">🚪 Cerrar sesión</button></div>`
   : `<p class="muted" style="font-size:13px">Sin cuenta: el juego solo se guarda en este dispositivo.</p><button class="btn small ok" style="width:100%" data-a="go-auth">Iniciar sesión o crear cuenta</button>`}
 
   <h4>⚙️ Ajustes</h4>
@@ -949,7 +972,7 @@ const findP = id => profiles().find(x => x.id === id);
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   const a = el.dataset.a, id = el.dataset.id;
-  if (!['del-prof','reset','run-cancel','reset-week','te-del','logout'].includes(a)) armed = null;
+  if (!['del-prof','reset','run-cancel','reset-week','te-del'].includes(a)) armed = null;
   const p = cur();
   switch (a){
     case 'pick-profile': D.current = id; saveDevice(); view = 'home'; tab = 'misiones'; break;
@@ -1061,9 +1084,8 @@ document.addEventListener('click', e => {
     case 'auth-mode': authMode = id; authErr = ''; if (id !== 'login') authMsg = ''; break;
     case 'auth-login': case 'auth-signup': case 'auth-forgot': case 'auth-newpass': case 'auth-resend': authAction(a.slice(5)); return;
     case 'auth-skip': D.skipAuth = true; saveDevice(); view = cur() ? 'home' : 'profiles'; break;
-    case 'logout':
-      if (armed !== 'logout'){ armed = 'logout'; break; }
-      armed = null; sb.auth.signOut().catch(() => {}); authUser = null; D.skipAuth = false; saveDevice(); modal = null; view = 'auth'; authMode = 'login'; break;
+    case 'logout': modal = {type:'logout'}; break;
+    case 'logout-yes': logout(); return;
     case 'server-save': {
       const url = val('sv-url').trim(), key = val('sv-key').trim();
       if (!/^https:\/\/.+/.test(url) || key.length < 20){ modal.msg = '⚠️ Revisa la URL (https://…) y la anon key'; break; }

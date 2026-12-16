@@ -261,3 +261,5 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .logo .letters{display:flex;gap:4px}
 .logo .letters span:nth-child(1){--c:#22D3C5}.logo .letters span:nth-child(2){--c:#FF4D9D}.logo .letters span:nth-child(3){--c:#FBBF24}
 .logo .letters span:nth-child(4){--c:#8B5CF6}.logo .letters span:nth-child(5){--c:#FF7A59}
+.acct{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:6px auto 0;padding:10px 14px;background:rgba(255,255,255,.85);border-radius:16px;max-width:440px;font-weight:600;font-size:14px;color:var(--muted)}
+.acct span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:230px}
