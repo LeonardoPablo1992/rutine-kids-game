@@ -1,6 +1,6 @@
 /* Service worker: permite abrir el juego sin internet.
    Sube el número de versión cada vez que cambies archivos para que los celulares se actualicen. */
-const VERSION = 'runix-v5.2.1';
+const VERSION = 'runix-v5.2.2';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'vendor/supabase.js', 'manifest.webmanifest',
                'fonts/fredoka-latin-400-normal.woff2', 'fonts/fredoka-latin-600-normal.woff2', 'fonts/fredoka-latin-700-normal.woff2',
                'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
