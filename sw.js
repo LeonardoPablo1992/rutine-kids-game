@@ -1,6 +1,6 @@
 /* Service worker: permite abrir el juego sin internet.
    Sube el número de versión cada vez que cambies archivos para que los celulares se actualicen. */
-const VERSION = 'runki-v5.0.0';
+const VERSION = 'runki-v5.0.1';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'vendor/supabase.js', 'manifest.webmanifest',
                'fonts/fredoka-latin-400-normal.woff2', 'fonts/fredoka-latin-600-normal.woff2', 'fonts/fredoka-latin-700-normal.woff2',
                'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
@@ -17,7 +17,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request).then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); return r; })
+    fetch(e.request, {cache:'no-cache'}).then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); return r; })
       .catch(() => caches.match(e.request).then(r => r || caches.match('index.html')))
   );
 });
