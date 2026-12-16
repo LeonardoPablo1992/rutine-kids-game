@@ -13,12 +13,12 @@ Nube: proyecto de Supabase **runix** (`noytllrmdnstmnsoimfs`), tabla `runix_jueg
 - **7 mundos:** Jurásico, Carreras, Monstruos, Zombies, Princesas, Unicornios y Sirenas.
 - **Estilos listos** de avatar (Princesa, Unicornio, Sirena, Deportista, Exploradora, Dino, Piloto, Héroe) con coletas, trenzas, chongo, moño, tiara, falda, vestido, bolsita y varita mágica.
 - **Cronómetro por misión:** los papás definen los minutos. Si el tiempo se acaba, el monstruo crece, gana y quita la mitad de los puntos de la misión. Si el niño termina a tiempo, pelea contra el monstruo.
-- **100 puntos por día**, repartidos según la importancia (★ a ★★★) de cada misión.
+- **100 monedas por día**, repartidos según la importancia (★ a ★★★) de cada misión.
 - **Aprobación de papá o mamá:** los puntos solo cuentan cuando un adulto aprueba la misión (PIN, al inicio `1234`).
 - **7 niveles:** Novato, Aprendiz, Explorador, Valiente, Campeón, Súper héroe y Leyenda.
-- **Premios y alcancía:** los papás crean premios con ícono, nombre y estrellas (rueda), y para qué hijo. Las estrellas que no se usan se guardan en la alcancía para **premios grandes** (más de 700 ⭐, varias semanas). El niño marca una **meta**, pide el premio cuando le alcanza y papá o mamá lo entregan; al entregarlo se descuentan las estrellas (el nivel no baja).
+- **Premios y alcancía:** los papás crean premios con ícono, nombre y monedas (rueda), y para qué hijo. Las monedas que no se usan se guardan en la alcancía para **premios grandes** (más de 700 🪙, varias semanas). El niño marca una **meta**, pide el premio cuando le alcanza y papá o mamá lo entregan; al entregarlo se descuentan las monedas (el nivel no baja).
 - **Deslizar para eliminar:** en el panel de papás, desliza una tarea o premio a la izquierda y toca **Eliminar** (con opción de deshacer).
-- **Semana de 7 días con fecha:** racha diaria, cofre semanal (máx. 700 ⭐) y premio que deciden los papás. A partir del día 7 se puede reiniciar la semana (los niveles se conservan).
+- **Semana de 7 días con fecha:** racha diaria, cofre semanal (máx. 700 🪙) y premio que deciden los papás. A partir del día 7 se puede reiniciar la semana (los niveles se conservan).
 - **Los papás ajustan el tiempo** en el panel (−5 / −1 / +1 / +5 min) o durante una misión en curso ("🔒 Papás: ajustar tiempo").
 - **Cuenta de papá o mamá** con correo, contraseña y verificación por correo (Supabase Auth). Se puede recuperar la contraseña.
 - **Tareas con horario:** los papás crean tareas con hora, días de la semana, tiempo, importancia y para qué hijo.
