@@ -15,7 +15,9 @@ Nube: proyecto de Supabase **runix** (`noytllrmdnstmnsoimfs`), tabla `runix_jueg
 - **Cronómetro por misión:** los papás definen los minutos. Si el tiempo se acaba, el monstruo crece, gana y quita la mitad de los puntos de la misión. Si el niño termina a tiempo, pelea contra el monstruo.
 - **100 monedas por día**, repartidos según la importancia (★ a ★★★) de cada misión.
 - **Aprobación de papá o mamá:** los puntos solo cuentan cuando un adulto aprueba la misión (PIN, al inicio `1234`).
-- **7 niveles:** Novato, Aprendiz, Explorador, Valiente, Campeón, Súper héroe y Leyenda.
+- **4 niveles con medallas:** 🥉 Bronce, 🥈 Plata, 🥇 Oro y 💎 Platino. Se sube un nivel cada semana en la que el niño junta el máximo de monedas (100 por cada día con tareas).
+- **Monedas doradas** propias del juego (se ven igual en todos los celulares).
+- **Usar monedas:** el niño toca **Usar monedas**, elige uno de los premios que crearon papá o mamá y lo cambia; las monedas se descuentan y los papás marcan **Entregado** (o **Devolver monedas**).
 - **Premios y alcancía:** los papás crean premios con ícono, nombre y monedas (rueda), y para qué hijo. Las monedas que no se usan se guardan en la alcancía para **premios grandes** (más de 700 🪙, varias semanas). El niño marca una **meta**, pide el premio cuando le alcanza y papá o mamá lo entregan; al entregarlo se descuentan las monedas (el nivel no baja).
 - **Deslizar para eliminar:** en el panel de papás, desliza una tarea o premio a la izquierda y toca **Eliminar** (con opción de deshacer).
 - **Semana de 7 días con fecha:** racha diaria, cofre semanal (máx. 700 🪙) y premio que deciden los papás. A partir del día 7 se puede reiniciar la semana (los niveles se conservan).
