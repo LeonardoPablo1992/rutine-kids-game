@@ -147,7 +147,7 @@ const PRESETS = [
   {n:'Exploradora', a:{skin:'#8D5524', face:'feliz', hair:'chongo', hairC:'#2B1B0E', shirt:'#40C057', print:'🌸', pants:'#FFD8A8', bottom:'pantalon', shoes:'#6B3E1F', extra:'bolsa', extraC:'#F76707'}},
   {n:'Dino', a:{skin:'#F1C27D', face:'feliz', hair:'corto', hairC:'#6B3E1F', shirt:'#40C057', print:'🦖', pants:'#1C7ED6', bottom:'pantalon', shoes:'#F8F9FA', extra:'none', extraC:'#E03131'}},
   {n:'Piloto', a:{skin:'#E0AC69', face:'guino', hair:'gorra', hairC:'#E03131', shirt:'#1C7ED6', print:'⭐', pants:'#212529', bottom:'pantalon', shoes:'#FAB005', extra:'none', extraC:'#E03131'}},
-  {n:'Héroe', a:{skin:'#FFDBAC', face:'feliz', hair:'corto', hairC:'#F2C94C', shirt:'#E03131', print:'⭐', pants:'#1C7ED6', bottom:'pantalon', shoes:'#E03131', extra:'none', extraC:'#1C7ED6'}}
+  {n:'RUNI clásico', a:{skin:'#FFDBAC', face:'feliz', hair:'corto', hairC:'#F2C94C', shirt:'#E03131', print:'⭐', pants:'#1C7ED6', bottom:'pantalon', shoes:'#E03131', extra:'none', extraC:'#1C7ED6'}}
 ];
 /* Poderes (gadgets): 2 al empezar y 2 más en cada nivel. Gratis: solo se ganan subiendo de nivel.
    En cada misión se puede usar cada poder una vez. Son para divertirse: no cambian las monedas. */
@@ -163,14 +163,14 @@ const GADGETS = [
 ];
 /* Transformaciones: una nueva en cada nivel desde Plata. También gratis. */
 const FORMS = [
-  {id:'',        l:1, i:'🧒', n:'Normal',             d:'Tu avatar de siempre'},
+  {id:'',        l:1, i:'🧒', n:'Normal',             d:'Tu RUNI de siempre'},
   {id:'robot',   l:2, i:'🤖', n:'Robot',              d:'Armadura de metal con antena'},
-  {id:'heroe',   l:3, i:'🦸', n:'Súper héroe',        d:'Capa, antifaz y rayo en el pecho'},
+  {id:'heroe',   l:3, i:'🦸', n:'Súper RUNI',        d:'Capa, antifaz y rayo en el pecho'},
   {id:'cristal', l:4, i:'💎', n:'Guerrero de cristal', d:'Corona, alas y brillo de diamante'}
 ];
 const gadgetsFor = lv => GADGETS.filter(g => g.l <= lv);
 const formOk = (f, lv) => { const F = FORMS.find(x => x.id === (f || '')); return F && F.l <= lv; };
-const PRAISE = ['¡Bien hecho!','¡Eres un héroe!','¡Súper!','¡Increíble!','¡Lo lograste!','¡Así se hace!'];
+const PRAISE = ['¡Bien hecho!','¡Eres un gran RUNI!','¡Súper!','¡Increíble!','¡Lo lograste!','¡Así se hace!'];
 
 /* ---------- utilidades ---------- */
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -809,7 +809,7 @@ function profilesHTML(){
   <div class="pgrid">
     ${profiles().map(p => `<button class="pcard" data-a="pick-profile" data-id="${p.id}">
       ${avatarSVG(p.av, 110)}<b>${esc(p.name)}</b><small>${medal(level(p)).icon} ${medal(level(p)).n} · ${COIN} ${wallet(p)}</small></button>`).join('')}
-    <button class="pcard add" data-a="new-profile">🧱<b>Crear héroe</b></button>
+    <button class="pcard add" data-a="new-profile">🧱<b>Crear RUNI</b></button>
   </div>
   <footer><button class="link" data-a="parent">🔒 Papás</button><span class="link sync">${syncText()}</span></footer>
   ${authUser ? `<div class="acct"><span>👤 ${esc(authUser.email)}</span><button class="btn small grey" data-a="logout">🚪 Cerrar sesión</button></div>`
@@ -832,8 +832,8 @@ function homeHTML(){
   return `
   ${LOGO(false)}
   <header class="top">
-    <button class="icon" data-a="go-profiles" aria-label="Cambiar héroe">👥</button>
-    <div class="who"><button class="avbtn" data-a="edit-avatar" aria-label="Editar avatar">${avatarSVG(p.av, 46)}</button><b>${esc(p.name)}</b></div>
+    <button class="icon" data-a="go-profiles" aria-label="Cambiar RUNI">👥</button>
+    <div class="who"><button class="avbtn" data-a="edit-avatar" aria-label="Editar RUNI">${avatarSVG(p.av, 46)}</button><b>${esc(p.name)}</b></div>
     <span class="chip">${COIN} ${wallet(p)}</span>
   </header>
   <div class="date"><span>📅 ${niceDate(todayStr(), {weekday:'long', day:'numeric', month:'long'})} · ${n < 1 ? 'la semana empieza mañana' : n <= 7 ? `Día ${n} de 7` : 'semana terminada'}</span><span class="sync">${syncText()}</span></div>
@@ -869,7 +869,7 @@ function homeHTML(){
   <footer>
     <button class="link" data-a="parent">🔒 Papás</button>
     <button class="link" data-a="pick-theme">🎨 Tema</button>
-    <button class="link" data-a="edit-avatar">🧱 Avatar</button>
+    <button class="link" data-a="edit-avatar">🧱 RUNI</button>
     <button class="link" data-a="toggle-sound">${D.sound ? '🔊' : '🔈'} Sonido</button>
     ${sb && authUser ? `<button class="link" data-a="push-me">${D.push.kids.includes(p.id) ? '🔔' : '🔕'} Avisos</button>` : ''}
   </footer>`;
@@ -954,7 +954,7 @@ function editorHTML(){
     case 'forma': body = `<div class="lbl">Transfórmate (gratis, se ganan subiendo de nivel)</div><div class="opts">${FORMS.map(F => `<button class="opt ${(a.form || '') === F.id ? 'on' : ''} ${F.l > lv ? 'lock' : ''}" data-a="ed-set" data-id="form|${F.id}">${avatarSVG({...a, form:F.id}, 58)}<small>${F.l > lv ? medal(F.l).icon + ' ' + medal(F.l).n : F.i + ' ' + F.n}</small></button>`).join('')}</div>`; break;
     case 'extra': body = `<div class="lbl">Accesorio</div>${parts('extra', true)}<div class="lbl">Color del accesorio</div>${sw('extraC', COLORS)}`; break;
   }
-  return `<div class="edtop"><button class="icon" data-a="ed-cancel" aria-label="Cancelar">✖️</button><h2>🧱 ${e.pid ? 'Tu avatar' : 'Crea tu héroe'}</h2><button class="icon" data-a="ed-rand" aria-label="Al azar">🎲</button></div>
+  return `<div class="edtop"><button class="icon" data-a="ed-cancel" aria-label="Cancelar">✖️</button><h2>🧱 ${e.pid ? 'Tu RUNI' : 'Crea tu RUNI'}</h2><button class="icon" data-a="ed-rand" aria-label="Al azar">🎲</button></div>
   <div class="edprev">${avatarSVG(a, 210)}</div>
   ${e.pid ? '' : `<input id="ed-name" placeholder="¿Cómo te llamas?" maxlength="16" style="width:100%" value="${esc(e.name)}">
     <div class="lbl">Elige tu mundo</div>
@@ -1243,7 +1243,7 @@ function modalHTML(){
         ${(() => { const ng = GADGETS.filter(g => g.l === modal.lv), nf = FORMS.find(F => F.l === modal.lv && F.id);
           return `${ng.length ? `<div class="lvnew"><b>🎁 ¡Ganaste ${ng.length} poderes nuevos!</b>${ng.map(g => `<div class="pwcard"><span>${g.i}</span><div><b>${g.n}</b><br><small>${g.d}</small></div></div>`).join('')}</div>` : ''}
           ${nf ? `<div class="lvnew"><b>🦾 Nueva transformación</b><div class="pwcard">${avatarSVG({...p.av, form:nf.id}, 70)}<div><b>${nf.i} ${nf.n}</b><br><small>${nf.d}</small></div></div><button class="btn" data-a="form-now" data-id="${nf.id}">✨ ¡Transformarme!</button></div>` : ''}`; })()}
-        ${un.length ? `<p>🔓 Nuevas piezas para el avatar: ${un.join(', ')}</p>` : ''}
+        ${un.length ? `<p>🔓 Nuevas piezas para tu RUNI: ${un.join(', ')}</p>` : ''}
         <button class="btn ok" data-a="close">¡Genial!</button>`;
       break;
     }
@@ -1315,9 +1315,9 @@ function parentHTML(){
     return `<div class="weekbox"><div class="row" style="font-size:15px"><b>${esc(p.name)}</b><span>${COIN} ${cyclePoints(p)}  esta semana · 💰 ${av} en el cofre · 🔥 ${full}/7</span></div>
       <div class="form"><select id="rw-${p.id}"><option value="">Entregar un premio…</option>${rewardsFor(p).map(r => `<option value="${r.id}">${r.emoji} ${esc(r.name)} (${r.cost}🪙)${av >= r.cost ? ' ✅' : ` — faltan ${r.cost - av}`}</option>`).join('')}</select>
       <input id="rc-${p.id}" placeholder="…u otro premio"><input id="rs-${p.id}" class="num" type="number" min="0" max="9999" placeholder="🪙">
-      <button class="btn small ok" data-a="give" data-id="${p.id}">Entregar</button></div></div>`; }).join('') : '<p class="muted">Aún no hay héroes.</p>'}
+      <button class="btn small ok" data-a="give" data-id="${p.id}">Entregar</button></div></div>`; }).join('') : '<p class="muted">Aún no hay RUNIS.</p>'}
   ${canReset() ? `<button class="btn small" style="width:100%" data-a="reset-week">${conf('week') ? 'Toca otra vez: nueva semana (los niveles se conservan)' : '🔁 Reiniciar: empezar nueva semana'}</button>`
-    : `<p class="muted" style="font-size:13px">🔁 Podrán reiniciar la semana a partir del ${niceDate(cycleEnd(), {weekday:'long', day:'numeric', month:'short'})} (cada 7 días). Al reiniciar se conservan los niveles y el avatar.</p>`}
+    : `<p class="muted" style="font-size:13px">🔁 Podrán reiniciar la semana a partir del ${niceDate(cycleEnd(), {weekday:'long', day:'numeric', month:'short'})} (cada 7 días). Al reiniciar se conservan los niveles y los RUNIS.</p>`}
   ${S.cfg.history.length ? `<p class="muted" style="font-size:13px">Semanas anteriores: ${S.cfg.history.slice(0,4).map(h => `${niceDate(h.start, {day:'numeric', month:'short'})}–${niceDate(h.end, {day:'numeric', month:'short'})}`).join(' · ')}</p>` : ''}
 
   <h4>📋 Tareas y horarios (cada día suma 100 ${COIN} por hijo)</h4>
@@ -1336,10 +1336,10 @@ function parentHTML(){
     <small>${r.cost <= WEEK_MAX ? '🎁 De la semana' : `🏆 Grande · ~${Math.ceil(r.cost / WEEK_MAX)} semanas o más`} · ${esc(whoText(r.who))}</small>`, 'rw-open')).join('')}</ul>
   <button class="btn ok" style="width:100%;margin-top:8px" data-a="rw-new">➕ Nuevo premio</button>
 
-  <h4>🧒 Héroes</h4>
+  <h4>🧒 RUNIS</h4>
   <ul class="plist">${profiles().length ? profiles().map(p => `<li><span>${avatarSVG(p.av, 30)} ${esc(p.name)}  <small>· ${medal(level(p)).icon} ${medal(level(p)).n} · ${xp(p)}${COIN} ganadas · 💰 ${wallet(p)}</small></span>
     <button class="btn small ok" data-a="pts" data-id="${p.id}|10">+10</button><button class="btn small grey" data-a="pts" data-id="${p.id}|-10">−10</button>
-    <button class="del" data-a="del-prof" data-id="${p.id}">${conf('prof'+p.id) ? '¿Seguro? 🗑️' : '🗑️'}</button></li>`).join('') : '<li><span>Aún no hay héroes</span></li>'}</ul>
+    <button class="del" data-a="del-prof" data-id="${p.id}">${conf('prof'+p.id) ? '¿Seguro? 🗑️' : '🗑️'}</button></li>`).join('') : '<li><span>Aún no hay RUNIS</span></li>'}</ul>
 
   <h4>👤 Cuenta de papá o mamá</h4>
   ${!sb ? `<p class="muted" style="font-size:13px">Para crear cuentas y guardar en la nube falta conectar el servidor (Supabase). Pega aquí los datos de tu proyecto una sola vez (o ponlos en <code>config.js</code>).</p>
