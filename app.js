@@ -32,6 +32,9 @@ const THEMES = {
 /* Partículas de cada mundo (flotan en el fondo) */
 const FX = {jurasico:['🍃','🌿','🦋'], carreras:['💨','⭐','🏁'], monstruos:['✨','🌙','⭐'], zombies:['🦇','🌫️','💀'],
             princesas:['✨','💖','👑'], unicornios:['☁️','⭐','🌈'], sirenas:['🫧','🐠','🫧']};
+/* Lo que el villano le lanza al avatar en cada mundo */
+const PROJ = {jurasico:['🪨','🦴','🥥'], carreras:['🛞','🚧','🔩'], monstruos:['🔥','👻','💀'], zombies:['🧠','🦴','🥫'],
+              princesas:['🍎','🧪','🕸️'], unicornios:['⚡','💧','🌀'], sirenas:['🐡','🦀','🪼']};
 const themeKey = th => Object.keys(THEMES).find(k => THEMES[k] === th) || 'monstruos';
 /* Paisaje vectorial por capas (montañas, olas, colinas): se ve nítido en cualquier pantalla */
 function landscape(th){
@@ -60,6 +63,35 @@ const COIN = `<svg class="coin" viewBox="0 0 24 24" aria-label="monedas"><circle
   <circle cx="12" cy="11.6" r="7.9" fill="url(#rxGoldB)" stroke="#FFF6C9" stroke-opacity=".75" stroke-width="1.2"/>
   <path d="M12 6.6 L13.4 10 L17 10.2 L14.2 12.4 L15.2 15.9 L12 13.9 L8.8 15.9 L9.8 12.4 L7 10.2 L10.6 10 Z" fill="#FFF3B0" stroke="#C98A12" stroke-width=".6"/>
   <ellipse cx="8.2" cy="6.4" rx="3.2" ry="1.6" fill="#fff" opacity=".55" transform="rotate(-30 8.2 6.4)"/></svg>`;
+
+/* Cofre del tesoro: se ve más lleno mientras más monedas hay (fill 0..1). Degradados #rxWood/#rxLid en index.html */
+function chestSVG(size = 120, fill = 0, id = ''){
+  const f = Math.max(0, Math.min(1, fill)), h = f > 0 ? 6 + f * 20 : 0, top = 44 - h;
+  let coins = '';
+  if (f > 0){
+    const n = Math.round(3 + f * 9);
+    for (let i = 0; i < n; i++){
+      const x = 24 + ((i * 37) % 72), y = top + 4 + ((i * 13) % Math.max(4, h - 2)), r = 6 + (i % 3);
+      coins += `<g transform="translate(${x} ${y})"><circle r="${r}" fill="url(#rxGoldA)" stroke="#B7791F" stroke-width="1"/><circle r="${r * .62}" fill="none" stroke="#FFF6C9" stroke-opacity=".7" stroke-width=".9"/></g>`;
+    }
+  }
+  return `<svg class="chestsvg" ${id ? `id="${id}"` : ''} viewBox="0 0 120 100" width="${size}" height="${Math.round(size * 100 / 120)}" aria-hidden="true">
+    ${f > .3 ? `<circle cx="60" cy="40" r="${30 + f * 22}" fill="#FFE066" opacity=".35" class="chestglow"/>` : ''}
+    <path d="M16 44 L22 12 Q60 0 98 12 L104 44 Z" fill="url(#rxLid)" stroke="#5C3A12" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M28 40 L32 11 M88 40 L84 11" stroke="#E8A400" stroke-width="5" stroke-linecap="round"/>
+    <path d="M20 44 L100 44" stroke="#5C3A12" stroke-width="2"/>
+    ${f > 0 ? `<path d="M16 46 Q30 ${top - 4} 60 ${top - 2} Q90 ${top - 4} 104 46 Z" fill="url(#rxGoldA)" stroke="#B7791F" stroke-width="1.5"/>` : `<rect x="16" y="42" width="88" height="6" fill="#3A220A"/>`}
+    ${coins}
+    <rect x="12" y="44" width="96" height="48" rx="6" fill="url(#rxWood)" stroke="#5C3A12" stroke-width="2.5"/>
+    <path d="M14 62 H106 M14 78 H106" stroke="#5C3A12" stroke-opacity=".35" stroke-width="1.5"/>
+    <rect x="12" y="44" width="96" height="8" rx="3" fill="url(#rxGoldA)" stroke="#B7791F" stroke-width="1.2"/>
+    <rect x="28" y="44" width="7" height="48" fill="url(#rxGoldA)" stroke="#B7791F" stroke-width="1"/><rect x="85" y="44" width="7" height="48" fill="url(#rxGoldA)" stroke="#B7791F" stroke-width="1"/>
+    <rect x="50" y="52" width="20" height="22" rx="4" fill="url(#rxGoldA)" stroke="#8A5A00" stroke-width="1.5"/>
+    <circle cx="60" cy="61" r="3" fill="#5C3A12"/><path d="M60 62 L60 69" stroke="#5C3A12" stroke-width="2.6" stroke-linecap="round"/>
+    ${f > .2 ? `<g class="sparkles" fill="#fff"><path d="M30 20 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/><path d="M92 26 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5z"/><path d="M62 ${top - 10} l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5z"/></g>` : ''}
+  </svg>`;
+}
+const chestFill = coins => Math.min(1, coins / 700);
 
 /* 4 niveles por medallas: se sube cada vez que junta el MÁXIMO de monedas de una semana */
 const LEVELS = [
@@ -243,16 +275,17 @@ function shares(p = cur(), d = todayStr()){
   return out;
 }
 
-/* ---------- premios y alcancía ----------
-   · Cada moneda aprobada entra a la alcancía del niño y se queda ahí semana tras semana.
-   · Cuando papá o mamá entregan un premio, sus monedas salen de la alcancía (registro "redeem").
+/* ---------- premios y cofre ----------
+   · Cada moneda aprobada entra al cofre del niño y se queda ahí semana tras semana.
+   · Cuando el niño cambia monedas por un premio, salen del cofre (registro "redeem").
    · Las monedas que no se usan se siguen juntando para premios grandes (más de 700 🪙 = más de una semana).
    · El nivel no baja al canjear: se calcula con todas las monedas ganadas. */
 const WEEK_MAX = 700;
 const allEntries = p => Object.entries(p.log || {}).flatMap(([d, l]) => Object.entries(l).map(([k, x]) => ({d, k, x})));
 const spent = p => allEntries(p).filter(e => e.x.s === 'redeem').reduce((a, e) => a + (e.x.cost || 0), 0);
 const toDeliver = p => allEntries(p).filter(e => e.x.s === 'redeem' && e.x.delivered === false);   // canjeados, falta que se los den
-const wallet = p => Math.max(0, xp(p) - spent(p));                 // monedas en la alcancía
+const wallet = p => Math.max(0, xp(p) - spent(p));                 // monedas en el cofre
+const pendingCoins = p => allEntries(p).filter(e => e.x.s === 'pending').reduce((a, e) => a + (e.x.pts || 0), 0);
 const available = p => wallet(p);
 const rewardsFor = p => S.cfg.rewards.filter(r => forKid(r, p)).sort((a, b) => a.cost - b.cost);
 const redeemed = p => allEntries(p).filter(e => e.x.s === 'redeem' && e.x.delivered !== false).sort((a, b) => (b.x.at || 0) - (a.x.at || 0));
@@ -639,7 +672,7 @@ function rewardEditHTML(){
   <div class="emojis">${REWARD_EMOJIS.map(e => `<button class="${r.emoji === e ? 'on' : ''}" data-a="rw-emoji" data-id="${e}">${e}</button>`).join('')}</div>
   <div class="lbl">${COIN} ¿Cuántas monedas cuesta? <small class="muted">desliza · un día perfecto da 100 ${COIN} y una semana hasta 700 ${COIN}</small></div>
   <div class="wheels">${wheel('w-cost', COST_VALUES, r.cost, v => v + ' ' + COIN)}</div>
-  <p class="muted" style="font-size:13px">Si cuesta más de 700 ${COIN} es un <b>premio grande</b>: el niño junta las monedas de varias semanas en su alcancía.</p>
+  <p class="muted" style="font-size:13px">Si cuesta más de 700 ${COIN} es un <b>premio grande</b>: el niño junta las monedas de varias semanas en su cofre.</p>
   <div class="lbl">🧒 ¿Para quién?</div>
   <div class="chips"><button class="chipb ${!r.who.length ? 'on' : ''}" data-a="rw-who" data-id="all">Todos</button>${profiles().map(p => `<button class="chipb ${r.who.includes(p.id) ? 'on' : ''}" data-a="rw-who" data-id="${p.id}">${avatarSVG(p.av, 22)} ${esc(p.name)}</button>`).join('')}</div>
   <button class="btn ok big" style="margin-top:16px" data-a="rw-save">💾 Guardar premio</button>
@@ -732,7 +765,7 @@ function homeHTML(){
   </section>
   <nav class="tabs">
     <button class="${tab==='misiones'?'on':''}" data-a="tab" data-id="misiones">⏱️ Misiones</button>
-    <button class="${tab==='premios'?'on':''}" data-a="tab" data-id="premios">🐷 Premios</button>
+    <button class="${tab==='premios'?'on':''}" data-a="tab" data-id="premios">${COIN} Premios</button>
   </nav>
   ${tab === 'misiones' ? missionsHTML(p, sh) : chestHTML(p)}
   <footer>
@@ -776,7 +809,9 @@ function chestHTML(p){
       <div class="tact">${ok ? `<button class="btn small gold" data-a="spend-pick" data-id="${r.id}">Cambiar</button>` : ''}
         ${!ok && !isGoal ? `<button class="chipb small" data-a="set-goal" data-id="${r.id}">🎯 Meta</button>` : ''}</div></div>`;
   };
-  return `<section class="card chest"><span class="bigE">🐷</span><div>Mi alcancía</div><b class="bigcoins">${COIN} ${avail}</b>
+  const pc = pendingCoins(p);
+  return `<section class="card chest"><div class="chestwrap">${chestSVG(170, chestFill(avail))}</div><div>Mi cofre</div><b class="bigcoins">${COIN} ${avail}</b>
+    ${pc ? `<div class="pendcoins">⏳ +${pc} ${COIN} por aprobar</div>` : ''}
     <div style="font-weight:700;margin-top:6px">Esta semana ganaste ${COIN} ${wk} · ${left ? `faltan ${left} ${plural(left, 'día', 'días')}` : 'la semana terminó'}</div>
     <div style="font-size:13px;margin-top:4px">Las monedas que no uses se guardan para premios más grandes 🏆</div>
     <button class="btn gold big usebtn" data-a="spend" ${rs.length ? '' : 'disabled'}>${COIN} Usar monedas</button></section>
@@ -827,9 +862,9 @@ function runHTML(p){
     <div class="clock" id="clock">${mmss(p.run.limit)}</div>
     <div class="muted">⏱️ Llevas <b id="elapsed">0:00</b> de <span id="limit">${mmss(p.run.limit)}</span></div>
     <div class="bar"><i id="tbar" style="width:0%"></i></div>
-    <div class="stage">
+    <div class="stage" id="stage">
       <div class="deco">${th.deco}</div>
-      <div>${avatarSVG(p.av, 130)}</div>
+      <div class="runner" id="runner"><div class="bob">${avatarSVG(p.av, 130)}</div></div>
       <div class="boss" id="boss">${th.villain}</div>
     </div>
     <div class="warn2" id="warn">${vEl(th)} está dormido… ¡termina antes de que despierte!</div>
@@ -856,6 +891,31 @@ function tickRun(){
   if (frac >= 0.5 && !said[k].a){ said[k].a = 1; speak('¡Apúrate! ' + vEl(th) + ' está creciendo'); }
   if (frac >= 0.8 && !said[k].b){ said[k].b = 1; speak('¡Cuidado! ' + vEl(th) + ' casi te alcanza'); }
   if (left <= 10000) sfx('tick');
+  // el villano le lanza cosas al avatar: más seguido mientras más crece
+  if (!document.hidden && now() >= nextShot){ nextShot = now() + Math.max(900, 2600 - frac * 1700) + Math.random() * 600; shoot(th, frac); }
+}
+let nextShot = 0;
+function shoot(th, frac){
+  const stage = document.getElementById('stage'), boss = document.getElementById('boss'), run = document.getElementById('runner');
+  if (!stage || !boss || !run) return;
+  const S0 = stage.getBoundingClientRect(), B = boss.getBoundingClientRect(), R = run.getBoundingClientRect();
+  const low = Math.random() < .55;                                      // bajo → salta · alto → se agacha
+  const x0 = B.left - S0.left + B.width * .2, y0 = B.top - S0.top + B.height * .45;
+  const yHit = low ? R.bottom - S0.top - 28 : R.top - S0.top + 26;
+  const x1 = R.left - S0.left + R.width / 2, xEnd = x1 - 120;
+  const el = document.createElement('div'); el.className = 'proj'; el.textContent = pick(PROJ[themeKey(th)] || ['💥']);
+  el.style.left = x0 + 'px'; el.style.top = y0 + 'px'; stage.appendChild(el);
+  const dur = Math.max(800, 1350 - frac * 500), arc = low ? -40 : -90;
+  const anim = el.animate([
+    {transform:'translate(-50%,-50%) rotate(0deg)', opacity:1},
+    {transform:`translate(calc(-50% + ${(x1 - x0) / 2}px), calc(-50% + ${(yHit - y0) / 2 + arc}px)) rotate(240deg)`, offset:.45},
+    {transform:`translate(calc(-50% + ${x1 - x0}px), calc(-50% + ${yHit - y0}px)) rotate(480deg)`, offset:.75},
+    {transform:`translate(calc(-50% + ${xEnd - x0}px), calc(-50% + ${yHit - y0 + 30}px)) rotate(640deg)`, opacity:0}
+  ], {duration:dur, easing:'linear'});
+  anim.onfinish = () => el.remove();
+  boss.animate([{translate:'0 0'}, {translate:'-14px -8px'}, {translate:'0 0'}], {duration:300});
+  setTimeout(() => { if (!run.isConnected) return; run.classList.remove('jump', 'duck'); void run.offsetWidth; run.classList.add(low ? 'jump' : 'duck');
+    setTimeout(() => run.classList.remove('jump', 'duck'), 650); }, dur * .5);
 }
 
 function lose(p, t){
@@ -879,10 +939,13 @@ function startFight(t, usedMs, limitMs){
 const bossScale = () => (1 + game.frac*1.3) * (1 - 0.65*game.hits/game.goal);
 function fightHTML(){
   const g = game, th = g.th;
-  if (g.phase === 'result'){ const r = g.res; return `<div class="scene" style="justify-content:center">${sceneBG(th)}
-    <div class="giant">${r.win ? '🏆' : '💨'}</div>
-    <h2>${r.win ? '¡Venciste ' + vAl(th) + '!' : '¡' + vEl(th) + ' escapó, pero cumpliste tu misión!'}</h2>
-    <div class="score">⏱️ Hiciste "${esc(g.t.name)}" en ${mmss(g.usedMs)} de ${mmss(g.limitMs)}<b>+${r.pts} ${COIN}</b>⏳ Pídele a papá o mamá que apruebe tu misión</div>
+  if (g.phase === 'result'){ const r = g.res, p = cur(), inChest = wallet(p) + pendingCoins(p) - r.pts;
+    return `<div class="scene result" style="justify-content:center">${sceneBG(th)}${r.win ? '<canvas id="fw" class="fw"></canvas>' : ''}
+    <h2 class="wintitle">${r.win ? '¡Venciste ' + vAl(th) + '! 🎉' : '¡' + vEl(th) + ' escapó, pero cumpliste tu misión!'}</h2>
+    <div class="earn" id="earn"><span id="earnN">+${r.win ? 0 : r.pts}</span> ${COIN}</div>
+    <div class="muted">⏱️ "${esc(g.t.name)}" en ${mmss(g.usedMs)} de ${mmss(g.limitMs)}</div>
+    <div class="chestT" id="chestT">${chestSVG(150, chestFill(inChest), 'chestTsvg')}<div class="chestcount"><span id="chestN">${inChest}</span> ${COIN}</div></div>
+    <div class="muted" style="font-size:14px">⏳ Las monedas se quedan en tu cofre cuando papá o mamá aprueben tu misión</div>
     <button class="btn ok big" data-a="g-exit">Continuar</button></div>`; }
   return `<div class="scene">${sceneBG(th)}
     <div class="fhud" style="width:100%"><span class="chip" id="fclock">⏱️ 0:30</span><b>¡Derrota ${vAl(th)}!</b><span class="chip" id="fcount">0/${g.goal}</span></div>
@@ -916,8 +979,60 @@ function endFight(win){
   const p = cur(), t = game.t, pts = shares()[t.id] || 0, d = todayStr();
   dayLog(p, d)[t.id] = {s:'pending', pts, name:t.name, emoji:t.emoji, used:game.usedMs, limit:game.limitMs, at:now()};
   save(); game.res = {win, pts}; game.phase = 'result';
-  sfx('end'); setTimeout(() => sfx('coin'), 450); speak((win ? pick(PRAISE) + ' ' : '') + 'Ganaste ' + pts + ' monedas. Ahora pídele a papá o mamá que apruebe tu misión');
+  sfx('end'); speak((win ? pick(PRAISE) + ' ' : '') + 'Ganaste ' + pts + ' monedas. Ahora pídele a papá o mamá que apruebe tu misión');
   render();
+  if (win) celebrate(pts); else setTimeout(() => sfx('coin'), 450);
+}
+
+/* ---------- celebración: fuegos artificiales + monedas que vuelan al cofre ---------- */
+function fireworks(ms = 5000){
+  const cv = document.getElementById('fw'); if (!cv) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr; const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+  const COLORS_FW = ['#FFD43B','#FF4D9D','#22D3C5','#8B5CF6','#A3E635','#FF7A59','#38BDF8','#ffffff'];
+  const rockets = [], sparks = [], t0 = performance.now(); let last = 0;
+  const launch = () => rockets.push({x:W * (.15 + Math.random() * .7), y:H, vy:-(H * .011 + Math.random() * H * .004), c:pick(COLORS_FW), ty:H * (.12 + Math.random() * .3)});
+  const boom = r => { const n = 46 + (Math.random() * 20 | 0), c2 = pick(COLORS_FW);
+    for (let i = 0; i < n; i++){ const a = Math.PI * 2 * i / n, v = 2 + Math.random() * 3.2; sparks.push({x:r.x, y:r.y, vx:Math.cos(a) * v, vy:Math.sin(a) * v, life:1, c:i % 3 ? r.c : c2}); }
+    sfx('pop'); };
+  (function frame(t){
+    if (!cv.isConnected) return;
+    const el = t - t0;
+    if (el < ms - 1200 && t - last > 320){ last = t; launch(); if (Math.random() < .4) launch(); }
+    ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = rockets.length - 1; i >= 0; i--){ const r = rockets[i]; r.y += r.vy; r.vy *= .985;
+      ctx.fillStyle = r.c; ctx.beginPath(); ctx.arc(r.x, r.y, 2.6, 0, 7); ctx.fill();
+      if (r.y <= r.ty || r.vy > -1){ boom(r); rockets.splice(i, 1); } }
+    for (let i = sparks.length - 1; i >= 0; i--){ const s = sparks[i]; s.x += s.vx; s.y += s.vy; s.vy += .06; s.vx *= .985; s.life -= .014;
+      if (s.life <= 0){ sparks.splice(i, 1); continue; }
+      ctx.globalAlpha = s.life; ctx.fillStyle = s.c; ctx.beginPath(); ctx.arc(s.x, s.y, 2.2, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    if (el < ms || sparks.length) requestAnimationFrame(frame); else ctx.clearRect(0, 0, W, H);
+  })(t0);
+}
+function celebrate(pts){
+  fireworks();
+  const nEl = document.getElementById('earnN'), cN = document.getElementById('chestN'), earn = document.getElementById('earn'), chest = document.getElementById('chestT');
+  if (!nEl || !earn || !chest) return;
+  const start = performance.now(), base = +(cN ? cN.textContent : 0);
+  (function count(t){ const k = Math.min(1, (t - start) / 1100); nEl.textContent = '+' + Math.round(pts * k); if (k < 1 && nEl.isConnected) requestAnimationFrame(count); })(start);
+  const n = Math.min(14, Math.max(5, Math.round(pts / 2))), per = pts / n;
+  setTimeout(() => {
+    for (let i = 0; i < n; i++) setTimeout(() => {
+      if (!earn.isConnected) return;
+      const A = earn.getBoundingClientRect(), B = chest.getBoundingClientRect();
+      const c = document.createElement('div'); c.className = 'flycoin'; c.innerHTML = COIN; document.body.appendChild(c);
+      const x0 = A.left + A.width / 2, y0 = A.top + A.height / 2, x1 = B.left + B.width / 2, y1 = B.top + B.height * .35, mx = (x0 + x1) / 2 + (Math.random() - .5) * 160;
+      c.style.left = x0 + 'px'; c.style.top = y0 + 'px';
+      c.animate([{transform:'translate(-50%,-50%) scale(1)'}, {transform:`translate(calc(-50% + ${mx - x0}px), calc(-50% + ${(y1 - y0) * .35 - 90}px)) scale(1.3)`},
+                 {transform:`translate(calc(-50% + ${x1 - x0}px), calc(-50% + ${y1 - y0}px)) scale(.5)`}], {duration:750, easing:'ease-in'}).onfinish = () => {
+        c.remove(); sfx('coin'); chest.animate([{transform:'scale(1)'}, {transform:'scale(1.12)'}, {transform:'scale(1)'}], {duration:220});
+        if (cN) cN.textContent = Math.round(base + per * (i + 1));
+        if (i === n - 1){ const sv = document.getElementById('chestTsvg'); if (sv) sv.outerHTML = chestSVG(150, chestFill(base + pts), 'chestTsvg'); }
+      };
+    }, i * 110);
+  }, 900);
 }
 
 /* ---------- aprobación de papás ---------- */
@@ -1012,7 +1127,7 @@ function modalHTML(){
     case 'spendok': {
       const r = modal.r, p = cur();
       inner = `<div class="giant">${r.emoji}</div><h2>¿Cambiar ${r.cost} monedas por ${esc(r.name)}?</h2>
-        <p>Te quedarán <b>${COIN} ${wallet(p) - r.cost}</b> en tu alcancía.</p>
+        <p>Te quedarán <b>${COIN} ${wallet(p) - r.cost}</b> en tu cofre.</p>
         <button class="btn gold big" data-a="spend-yes">${COIN} Sí, cambiar</button>
         <button class="link" data-a="spend">No, ver otros premios</button>`;
       break;
@@ -1045,7 +1160,7 @@ function parentHTML(){
 
   <h4>📅 Semana: ${niceDate(cyc().start, {day:'numeric', month:'short'})} – ${niceDate(cycleEnd(), {day:'numeric', month:'short'})} · ${n < 1 ? 'empieza mañana' : n <= 7 ? `día ${n} de 7` : `terminó hace ${n - 7} ${n - 7 === 1 ? 'día' : 'días'}`}</h4>
   ${profiles().length ? profiles().map(p => { const full = cycleDays().filter(d => dayFull(p, d)).length, av = available(p);
-    return `<div class="weekbox"><div class="row" style="font-size:15px"><b>${esc(p.name)}</b><span>${COIN} ${cyclePoints(p)} esta semana · 🐷 ${av} en alcancía · 🔥 ${full}/7</span></div>
+    return `<div class="weekbox"><div class="row" style="font-size:15px"><b>${esc(p.name)}</b><span>${COIN} ${cyclePoints(p)}  esta semana · 💰 ${av} en el cofre · 🔥 ${full}/7</span></div>
       <div class="form"><select id="rw-${p.id}"><option value="">Entregar un premio…</option>${rewardsFor(p).map(r => `<option value="${r.id}">${r.emoji} ${esc(r.name)} (${r.cost}🪙)${av >= r.cost ? ' ✅' : ` — faltan ${r.cost - av}`}</option>`).join('')}</select>
       <input id="rc-${p.id}" placeholder="…u otro premio"><input id="rs-${p.id}" class="num" type="number" min="0" max="9999" placeholder="🪙">
       <button class="btn small ok" data-a="give" data-id="${p.id}">Entregar</button></div></div>`; }).join('') : '<p class="muted">Aún no hay héroes.</p>'}
@@ -1063,14 +1178,14 @@ function parentHTML(){
   <p class="muted" style="font-size:13px">Si se acaba el tiempo, el monstruo quita la mitad de las monedas de esa misión. Durante una misión también pueden ajustar el tiempo con "🔒 Papás: ajustar tiempo".</p>
 
   <h4>🎁 Premios y monedas</h4>
-  <p class="muted" style="font-size:13px">Ustedes deciden cuántas monedas cuesta cada premio. Las que el niño no usa se juntan en su alcancía para premios grandes. Toca un premio para editarlo o deslízalo a la izquierda para eliminarlo.</p>
+  <p class="muted" style="font-size:13px">Ustedes deciden cuántas monedas cuesta cada premio. Las que el niño no usa se juntan en su cofre para premios grandes. Toca un premio para editarlo o deslízalo a la izquierda para eliminarlo.</p>
   <ul class="plist tlist">${S.cfg.rewards.slice().sort((a,b) => a.cost - b.cost).map(r => swipeRow('reward', r.id, `
     <div class="trow"><span>${r.emoji} <b>${esc(r.name)}</b></span><span class="chip small">${COIN} ${r.cost} ✏️</span></div>
     <small>${r.cost <= WEEK_MAX ? '🎁 De la semana' : `🏆 Grande · ~${Math.ceil(r.cost / WEEK_MAX)} semanas o más`} · ${esc(whoText(r.who))}</small>`, 'rw-open')).join('')}</ul>
   <button class="btn ok" style="width:100%;margin-top:8px" data-a="rw-new">➕ Nuevo premio</button>
 
   <h4>🧒 Héroes</h4>
-  <ul class="plist">${profiles().length ? profiles().map(p => `<li><span>${avatarSVG(p.av, 30)} ${esc(p.name)}  <small>· ${medal(level(p)).icon} ${medal(level(p)).n} · ${xp(p)}${COIN} ganadas · 🐷 ${wallet(p)}</small></span>
+  <ul class="plist">${profiles().length ? profiles().map(p => `<li><span>${avatarSVG(p.av, 30)} ${esc(p.name)}  <small>· ${medal(level(p)).icon} ${medal(level(p)).n} · ${xp(p)}${COIN} ganadas · 💰 ${wallet(p)}</small></span>
     <button class="btn small ok" data-a="pts" data-id="${p.id}|10">+10</button><button class="btn small grey" data-a="pts" data-id="${p.id}|-10">−10</button>
     <button class="del" data-a="del-prof" data-id="${p.id}">${conf('prof'+p.id) ? '¿Seguro? 🗑️' : '🗑️'}</button></li>`).join('') : '<li><span>Aún no hay héroes</span></li>'}</ul>
 
@@ -1177,7 +1292,7 @@ document.addEventListener('click', e => {
     case 'parent': modal = {type:'pin', next:'parent'}; break;
     case 'pin-ok': modal = val('pin') === S.cfg.pin ? {type:modal.next || 'parent'} : {type:'pin', next:modal.next, err:true}; break;
     case 'close': modal = null; break;
-    case 'approve': { const [pid,d,tid] = id.split('|'); approve(pid, d, tid); modal.msg = 'Misión aprobada: monedas a la alcancía ${COIN}✅'; save(); sfx('coin'); break; }
+    case 'approve': { const [pid,d,tid] = id.split('|'); approve(pid, d, tid); modal.msg = `Misión aprobada: monedas al cofre ${COIN}✅`; save(); sfx('coin'); break; }
     case 'approve-all': pendingList().forEach(({p:q,d,tid}) => approve(q.id, d, tid)); modal.msg = 'Todas aprobadas ✅'; save(); sfx('ok'); break;
     case 'reject': { const [pid,d,tid] = id.split('|'); reject(pid, d, tid); modal.msg = 'Misión regresada: el niño puede volver a intentarla'; save(); break; }
     case 'give': {
@@ -1191,7 +1306,7 @@ document.addEventListener('click', e => {
     }
     case 'req-ok': case 'req-no': {
       const [pid, d, k] = id.split('|'), q = findP(pid), x = q && ((q.log || {})[d] || {})[k]; if (!x) break;
-      if (a === 'req-no'){ x.s = 'rejected'; x.at = now(); modal.msg = `↩️ Se devolvieron ${x.cost} monedas a la alcancía de ${esc(q.name)}`; }
+      if (a === 'req-no'){ x.s = 'rejected'; x.at = now(); modal.msg = `↩️ Se devolvieron ${x.cost} monedas al cofre de ${esc(q.name)}`; }
       else { deliverPrize(q, x, x); sfx('ok'); modal.msg = `🎁 ${x.emoji} ${esc(x.name)} entregado a ${esc(q.name)} ✅`; }
       save(); break;
     }

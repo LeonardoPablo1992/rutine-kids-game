@@ -310,3 +310,35 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .spendcard.no{background:#F6F4FB;border-color:var(--line);box-shadow:0 5px 0 var(--line);opacity:.75}
 .spendcard.no small{color:var(--muted)}
 .tier.waiting{background:#FFF8E1;box-shadow:0 5px 0 #FFE08A}
+
+/* =================== v5.7: cofre del tesoro =================== */
+.chestwrap{display:flex;justify-content:center;margin-bottom:-4px}
+.chestsvg{filter:drop-shadow(0 6px 4px rgba(90,50,0,.3));overflow:visible}
+.chestsvg .sparkles{animation:twinkle 1.6s ease-in-out infinite}
+.chestsvg .chestglow{animation:glow 2.4s ease-in-out infinite}
+@keyframes twinkle{50%{opacity:.2}}
+@keyframes glow{50%{opacity:.15}}
+.pendcoins{display:inline-block;margin-top:4px;background:rgba(255,255,255,.6);border-radius:999px;padding:3px 10px;font-weight:700;font-size:13px}
+
+/* =================== v5.7: esquivar al villano =================== */
+.stage .runner{position:relative;z-index:2}
+.stage .runner .bob{animation:runBob .38s ease-in-out infinite alternate}
+@keyframes runBob{to{transform:translateY(-5px)}}
+.runner.jump{animation:dodgeJump .62s cubic-bezier(.3,.7,.4,1)}
+@keyframes dodgeJump{0%{transform:translateY(0)}45%{transform:translateY(-78px) rotate(-6deg)}100%{transform:translateY(0)}}
+.runner.duck{animation:dodgeDuck .62s ease-in-out;transform-origin:bottom center}
+@keyframes dodgeDuck{0%{transform:scale(1,1)}40%,60%{transform:scale(1.12,.62) translateX(-10px)}100%{transform:scale(1,1)}}
+.proj{position:absolute;font-size:34px;line-height:1;z-index:3;pointer-events:none;filter:drop-shadow(0 4px 3px rgba(0,0,0,.3))}
+
+/* =================== v5.7: celebración al ganar =================== */
+.scene.result{gap:10px}
+.fw{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.scene.result>*:not(.scenebg):not(.fw){z-index:2}
+.wintitle{font-size:26px;text-shadow:0 2px 0 #fff}
+.earn{font-size:56px;font-weight:700;display:flex;align-items:center;gap:8px;color:#8A5A00;text-shadow:0 3px 0 #FFE066,0 6px 10px rgba(0,0,0,.15);animation:earnPop .6s ease-out}
+.earn .coin{width:52px;height:52px}
+@keyframes earnPop{0%{transform:scale(.3)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.chestT{display:flex;flex-direction:column;align-items:center}
+.chestcount{font-weight:700;font-size:22px;margin-top:-6px;background:#fff;border-radius:999px;padding:4px 14px;box-shadow:0 3px 0 var(--line)}
+.flycoin{position:fixed;z-index:80;pointer-events:none}
+.flycoin .coin{width:34px;height:34px}
