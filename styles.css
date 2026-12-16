@@ -171,7 +171,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .adjbtn{font-size:14px}
 .overlay.still,.overlay.still .modal{animation:none}
 
-/* ---- logo Runki ---- */
+/* ---- logo Runix ---- */
 .logo{display:flex;justify-content:center;gap:4px;margin:12px 0 14px;font-weight:900;font-size:38px;letter-spacing:.02em;line-height:1}
 .logo.big{font-size:60px;margin:14px 0 6px}
 .logo span{display:inline-block;color:#fff;padding:4px 7px 6px;border-radius:10px;-webkit-text-stroke:1px rgba(0,0,0,.15);
@@ -253,3 +253,11 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 #bg{opacity:.7}
 .tn span{line-height:1.15}
 .adjbtn{background:rgba(255,255,255,.85);border-radius:12px;padding:8px 12px;color:var(--ink);box-shadow:0 2px 0 rgba(0,0,0,.08)}
+
+/* =================== v5.2: logo Runix (cubo + letras) =================== */
+.logo{align-items:center;gap:10px}
+.logo .cube{flex:0 0 auto;filter:drop-shadow(0 4px 0 rgba(0,0,0,.18));animation:cubeSpin 6s ease-in-out infinite}
+@keyframes cubeSpin{0%,85%,100%{transform:rotate(0)}92%{transform:rotate(-8deg) scale(1.06)}}
+.logo .letters{display:flex;gap:4px}
+.logo .letters span:nth-child(1){--c:#22D3C5}.logo .letters span:nth-child(2){--c:#FF4D9D}.logo .letters span:nth-child(3){--c:#FBBF24}
+.logo .letters span:nth-child(4){--c:#8B5CF6}.logo .letters span:nth-child(5){--c:#FF7A59}

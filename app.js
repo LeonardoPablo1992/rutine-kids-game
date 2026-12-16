@@ -1,5 +1,5 @@
 /* =====================================================================
-   RUNKI v4 — juego de hábitos para niños
+   RUNIX v5 — juego de hábitos para niños
    · Avatar por bloques creado desde cero (piezas que se desbloquean por nivel)
    · 7 niveles. Cada misión la aprueba papá o mamá antes de sumar puntos
    · Cada misión tiene tiempo (lo ponen los papás) y cronómetro: si se acaba,
@@ -69,7 +69,25 @@ const PARTS = {
   bottom:[{id:'pantalon',n:'Pantalón',l:1},{id:'falda',n:'Falda',l:1},{id:'vestido',n:'Vestido',l:1},{id:'short',n:'Short',l:1}],
   extra:[{id:'none',n:'Nada',l:1},{id:'bolsa',n:'Bolsita',l:1},{id:'mochila',n:'Mochila',l:2},{id:'varita',n:'Varita mágica',l:4},{id:'capa',n:'Capa',l:3},{id:'alas',n:'Alas de hada',l:6}]
 };
-const LOGO = (big) => `<div class="logo ${big ? 'big' : ''}" aria-label="Runki">${'RUNKI'.split('').map((c,i) => `<span style="--i:${i}">${c}</span>`).join('')}</div>`;
+/* Logo Runix: cubo tipo Rubik (cuadrícula 3×3) con una X en la esquina superior izquierda */
+const CUBE = ['X', '#22D3C5', '#FF4D9D', '#FBBF24', '#8B5CF6', '#34D399', '#38BDF8', '#FF7A59', '#A3E635'];
+let cubeSeq = 0;
+function cubeSVG(size = 64){
+  const id = 'cb' + (++cubeSeq), T = 27, G = 4, O = 6.5;
+  const tiles = CUBE.map((c, k) => {
+    const x = O + (k % 3) * (T + G), y = O + Math.floor(k / 3) * (T + G);
+    if (c === 'X') return `<rect x="${x}" y="${y}" width="${T}" height="${T}" rx="6" fill="#FFFFFF"/>
+      <path d="M${x+7.5} ${y+7.5} L${x+T-7.5} ${y+T-7.5} M${x+T-7.5} ${y+7.5} L${x+7.5} ${y+T-7.5}" stroke="url(#${id}x)" stroke-width="6.5" stroke-linecap="round"/>
+      <rect x="${x}" y="${y}" width="${T}" height="${T}" rx="6" fill="url(#${id}s)"/>`;
+    return `<rect x="${x}" y="${y}" width="${T}" height="${T}" rx="6" fill="${c}"/><rect x="${x}" y="${y}" width="${T}" height="${T}" rx="6" fill="url(#${id}s)"/>
+      <rect x="${x+4}" y="${y+3.5}" width="${T-8}" height="5" rx="2.5" fill="#fff" opacity=".35"/>`;
+  }).join('');
+  return `<svg class="cube" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true"><defs>
+    <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
+    <linearGradient id="${id}x" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF4D9D"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs>
+    <rect x="1" y="3" width="98" height="98" rx="18" fill="#120C2E" opacity=".25"/><rect x="1" y="1" width="98" height="98" rx="18" fill="#1E1B3A"/>${tiles}</svg>`;
+}
+const LOGO = (big) => `<div class="logo ${big ? 'big' : ''}" aria-label="Runix">${cubeSVG(big ? 64 : 44)}<div class="letters">${'RUNIX'.split('').map((c,i) => `<span style="--i:${i}">${c}</span>`).join('')}</div></div>`;
 const PRESETS = [
   {n:'Princesa', a:{skin:'#F1C27D', face:'pestanas', hair:'mono', hairC:'#6B3E1F', shirt:'#FF8FAB', print:'❤️', pants:'#FF8FAB', bottom:'vestido', shoes:'#CC5DE8', extra:'none', extraC:'#FAB005'}},
   {n:'Unicornio', a:{skin:'#FFDBAC', face:'chapitas', hair:'coletas', hairC:'#CC5DE8', shirt:'#E5DBFF', print:'🌈', pants:'#FFC9DE', bottom:'falda', shoes:'#F8F9FA', extra:'bolsa', extraC:'#FF8FAB'}},
@@ -124,7 +142,7 @@ function defaults(){
 }
 function loadJSON(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } }
 let S = loadJSON(KEY); if (!S || !S.cfg) S = defaults();
-const CONF = window.RUNKI_CONFIG || window.HEROES_CONFIG || {};
+const CONF = window.RUNIX_CONFIG || window.RUNKI_CONFIG || window.HEROES_CONFIG || {};
 let D = Object.assign({current:null, sound:true, voice:true, server:{url:'', key:''}, skipAuth:false, lastSync:0}, loadJSON(DKEY) || {});
 delete D.cloud;   // versión anterior (código de familia): ya no se usa
 const serverUrl = () => (CONF.supabaseUrl || D.server.url || '').trim();
@@ -323,13 +341,13 @@ async function keepAwake(on){
 /* ================= CUENTA DE PAPÁS Y NUBE (Supabase Auth) =================
    · Papá o mamá crea su cuenta con correo y contraseña; Supabase manda un correo para confirmarla.
    · Con esa cuenta se inicia sesión en cualquier celular, tablet o computadora.
-   · El juego de la familia se guarda en la tabla runki_juegos (una fila por cuenta, protegida con RLS). */
+   · El juego de la familia se guarda en la tabla runix_juegos (una fila por cuenta, protegida con RLS). */
 let sb = null, authUser = null, authReady = false, syncing = false, syncMsg = '', recovery = false;
 const SITE = () => location.origin + location.pathname;
 function initAuth(){
   if (!serverUrl() || !serverKey() || !window.supabase) { authReady = true; return; }
   try {
-    sb = window.supabase.createClient(serverUrl(), serverKey(), {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:'implicit', storageKey:'runki-auth'}});
+    sb = window.supabase.createClient(serverUrl(), serverKey(), {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:'implicit', storageKey:'runix-auth'}});
   } catch(e){ sb = null; authReady = true; return; }
   sb.auth.onAuthStateChange((ev, session) => {
     const was = authUser && authUser.id;
@@ -381,12 +399,12 @@ async function sync(manual){
   if (!cloudOn() || syncing) return;
   syncing = true; syncMsg = '🔄 Sincronizando…'; updSync();
   try {
-    const {data:row, error:e1} = await sb.from('runki_juegos').select('data').eq('user_id', authUser.id).maybeSingle();
+    const {data:row, error:e1} = await sb.from('runix_juegos').select('data').eq('user_id', authUser.id).maybeSingle();
     if (e1) throw e1;
     const before = JSON.stringify(S);
     if (row && row.data && row.data.cfg){ S = merge(S, row.data); migrate(); }
     saveLocal();
-    const {error:e2} = await sb.from('runki_juegos').upsert({user_id:authUser.id, data:S, updated_at:new Date().toISOString()});
+    const {error:e2} = await sb.from('runix_juegos').upsert({user_id:authUser.id, data:S, updated_at:new Date().toISOString()});
     if (e2) throw e2;
     D.lastSync = now(); syncMsg = ''; saveDevice();
     if (JSON.stringify(S) !== before && !busyUI()) render();

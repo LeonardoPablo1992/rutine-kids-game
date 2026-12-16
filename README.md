@@ -1,8 +1,12 @@
-# 🦸 Runki
+# 🧩 Runix
 
 Juego para que los niños cumplan sus rutinas diarias (bañarse, comer, lavarse los dientes, tarea…) como misiones.
 
 **Jugar:** https://leonardopablo1992.github.io/rutine-kids-game/
+
+Logo: cubo tipo Rubik (cuadrícula 3×3) con una **X** en la esquina superior izquierda.
+
+Nube: proyecto de Supabase **runix** (`noytllrmdnstmnsoimfs`), tabla `runix_juegos`.
 
 ## Qué incluye
 - **Avatar por bloques** creado desde cero (piel, cara, pelo, ropa, accesorios). Piezas nuevas se desbloquean al subir de nivel.
@@ -48,7 +52,7 @@ Opcional: en **Authentication → Emails** puedes traducir al español los corre
 | `config.js` | URL y anon key de Supabase |
 | `vendor/supabase.js` | Cliente oficial de Supabase (v2) |
 | `fonts/` | Tipografía Fredoka |
-| `supabase.sql` | Tabla `runki_juegos` con reglas RLS por cuenta |
+| `supabase.sql` | Tabla `runix_juegos` con reglas RLS por cuenta |
 | `manifest.webmanifest`, `sw.js`, `icons/` | App instalable y funcionamiento sin internet |
 
 ## Hacer cambios gastando pocos créditos

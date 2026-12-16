@@ -1,14 +1,14 @@
 {
-  "name": "Runki",
-  "short_name": "Runki",
+  "name": "Runix",
+  "short_name": "Runix",
   "description": "Misiones diarias con cronómetro, monstruos, niveles y premios semanales.",
   "lang": "es-MX",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F5F0FF",
-  "theme_color": "#7048E8",
+  "background_color": "#1E1B3A",
+  "theme_color": "#1E1B3A",
   "icons": [
     {
       "src": "icons/icon-192.png",
